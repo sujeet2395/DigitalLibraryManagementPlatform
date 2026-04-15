@@ -1,0 +1,85 @@
+import { CommonModule } from '@angular/common';
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  template: `
+    <header class="site-header">
+      <div class="container bar">
+        <div>
+          <h1>Digital Library Marketplace</h1>
+          <p class="small">Enterprise Spring Boot 4 + Angular + PostgreSQL</p>
+        </div>
+        <nav>
+          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+          <a routerLink="/auth" routerLinkActive="active">Auth</a>
+          <a routerLink="/library" routerLinkActive="active">Library</a>
+          <a routerLink="/marketplace" routerLinkActive="active">Marketplace</a>
+          <a routerLink="/events" routerLinkActive="active">Events</a>
+          <a routerLink="/forum" routerLinkActive="active">Forum</a>
+          <a routerLink="/analytics" routerLinkActive="active">Analytics</a>
+          <a routerLink="/admin" routerLinkActive="active">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <router-outlet></router-outlet>
+    </main>
+  `,
+  styles: [
+    `
+      .site-header {
+        backdrop-filter: blur(12px);
+        background: rgba(253, 250, 245, 0.6);
+        border-bottom: 1px solid rgba(30, 41, 51, 0.1);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.8rem 0;
+      }
+
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+
+      nav a {
+        text-decoration: none;
+        color: var(--text);
+        border: 1px solid transparent;
+        border-radius: 0.7rem;
+        padding: 0.3rem 0.6rem;
+      }
+
+      nav a.active {
+        border-color: var(--border);
+        background: #fff;
+      }
+
+      .main-content {
+        padding: 1rem 0 2.5rem;
+      }
+
+      @media (max-width: 900px) {
+        .bar {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+    `
+  ]
+})
+export class AppComponent {}
+
