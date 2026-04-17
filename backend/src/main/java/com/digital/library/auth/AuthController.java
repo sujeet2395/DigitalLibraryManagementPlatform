@@ -1,8 +1,8 @@
 package com.digital.library.auth;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 import com.digital.library.common.ApiResponse;
 import com.digital.library.common.PlatformEventPublisher;
@@ -24,20 +24,26 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    private static final Set<UserRole> PUBLIC_REGISTRATION_ROLES =
+            EnumSet.complementOf(EnumSet.of(UserRole.ADMIN, UserRole.MODERATOR));
+
     private final AppUserRepository userRepository;
     private final MembershipPlanRepository membershipPlanRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthTokenService authTokenService;
     private final PlatformEventPublisher eventPublisher;
 
     public AuthController(
             AppUserRepository userRepository,
             MembershipPlanRepository membershipPlanRepository,
             PasswordEncoder passwordEncoder,
+            AuthTokenService authTokenService,
             PlatformEventPublisher eventPublisher
     ) {
         this.userRepository = userRepository;
         this.membershipPlanRepository = membershipPlanRepository;
         this.passwordEncoder = passwordEncoder;
+        this.authTokenService = authTokenService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -46,6 +52,9 @@ public class AuthController {
     public ApiResponse register(@Valid @RequestBody RegisterRequest request) {
         if (userRepository.findByEmailIgnoreCase(request.email()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+        }
+        if (!PUBLIC_REGISTRATION_ROLES.contains(request.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Selected role must be provisioned by an administrator");
         }
 
         AppUser user = new AppUser();
@@ -84,8 +93,7 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
-        String tokenPayload = user.getId() + ":" + user.getRole() + ":" + user.getEmail();
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenPayload.getBytes(StandardCharsets.UTF_8));
+        String token = authTokenService.generateToken(user);
 
         return new AuthResponse(user.getId(), user.getFullName(), user.getEmail(), user.getRole(), token);
     }

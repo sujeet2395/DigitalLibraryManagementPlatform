@@ -49,4 +49,9 @@ springdoc:
     path: /api-docs
   swagger-ui:
     path: /swagger-ui.html
+    persist-authorization: true
 
+app:
+  security:
+    token-secret: ${APP_SECURITY_TOKEN_SECRET:change-this-token-secret-for-local-dev}
+    token-expiration-hours: 24

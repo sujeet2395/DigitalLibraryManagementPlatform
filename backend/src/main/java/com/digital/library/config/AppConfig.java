@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.digital.library.common.PlatformEvent;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,5 +34,10 @@ public class AppConfig {
     @Bean
     public KafkaTemplate<String, PlatformEvent> kafkaTemplate(ProducerFactory<String, PlatformEvent> producerFactory) {
         return new KafkaTemplate<>(producerFactory);
+    }
+
+    @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper();
     }
 }

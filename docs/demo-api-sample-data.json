@@ -1,0 +1,365 @@
+{
+  "notes": [
+    "Use these payloads directly in Swagger UI or Postman.",
+    "UUID values are stable reference IDs so the demo flow stays consistent.",
+    "ADMIN and MODERATOR are shown as seeded users because public registration blocks those roles.",
+    "If inserting users directly into the database, replace plain passwords with BCrypt password hashes."
+  ],
+  "referenceIds": {
+    "membershipFreeId": "11111111-1111-1111-1111-111111111111",
+    "membershipProId": "11111111-1111-1111-1111-111111111112",
+    "membershipInstitutionId": "11111111-1111-1111-1111-111111111113",
+    "studentUserId": "22222222-2222-2222-2222-222222222221",
+    "researcherUserId": "22222222-2222-2222-2222-222222222222",
+    "educatorUserId": "22222222-2222-2222-2222-222222222223",
+    "courseCreatorUserId": "22222222-2222-2222-2222-222222222224",
+    "tutorUserId": "22222222-2222-2222-2222-222222222225",
+    "institutionUserId": "22222222-2222-2222-2222-222222222226",
+    "sellerUserId": "22222222-2222-2222-2222-222222222227",
+    "adminUserId": "22222222-2222-2222-2222-222222222228",
+    "moderatorUserId": "22222222-2222-2222-2222-222222222229",
+    "bookId": "33333333-3333-3333-3333-333333333331",
+    "listingId": "44444444-4444-4444-4444-444444444441",
+    "orderId": "44444444-4444-4444-4444-444444444442",
+    "eventId": "55555555-5555-5555-5555-555555555551",
+    "eventRegistrationId": "55555555-5555-5555-5555-555555555552",
+    "threadId": "66666666-6666-6666-6666-666666666661",
+    "replyId": "66666666-6666-6666-6666-666666666662",
+    "mediaId": "77777777-7777-7777-7777-777777777771",
+    "notificationId": "88888888-8888-8888-8888-888888888881"
+  },
+  "seedReference": {
+    "memberships": [
+      {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "FREE",
+        "price": 0,
+        "durationDays": 3650,
+        "features": "Browse catalog, join forum"
+      },
+      {
+        "id": "11111111-1111-1111-1111-111111111112",
+        "name": "PRO",
+        "price": 29,
+        "durationDays": 30,
+        "features": "Unlimited digital borrowing, marketplace discounts, premium events"
+      },
+      {
+        "id": "11111111-1111-1111-1111-111111111113",
+        "name": "INSTITUTION",
+        "price": 499,
+        "durationDays": 30,
+        "features": "Admin controls, multi-user seats, institutional analytics"
+      }
+    ],
+    "usersForDemo": [
+      {
+        "id": "22222222-2222-2222-2222-222222222221",
+        "fullName": "Aarav Student",
+        "email": "student.demo@example.com",
+        "password": "Demo@12345",
+        "role": "STUDENT",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222222",
+        "fullName": "Riya Researcher",
+        "email": "researcher.demo@example.com",
+        "password": "Demo@12345",
+        "role": "RESEARCHER",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222223",
+        "fullName": "Meera Educator",
+        "email": "educator.demo@example.com",
+        "password": "Demo@12345",
+        "role": "EDUCATOR",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222224",
+        "fullName": "Kabir Course Creator",
+        "email": "coursecreator.demo@example.com",
+        "password": "Demo@12345",
+        "role": "COURSE_CREATOR",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222225",
+        "fullName": "Nisha Tutor",
+        "email": "tutor.demo@example.com",
+        "password": "Demo@12345",
+        "role": "TUTOR",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222226",
+        "fullName": "Edu Institute",
+        "email": "institution.demo@example.com",
+        "password": "Demo@12345",
+        "role": "INSTITUTION",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111113"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222227",
+        "fullName": "Sana Seller",
+        "email": "seller.demo@example.com",
+        "password": "Demo@12345",
+        "role": "SELLER",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222228",
+        "fullName": "Admin User",
+        "email": "admin.demo@example.com",
+        "password": "Demo@12345",
+        "role": "ADMIN",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111113"
+      },
+      {
+        "id": "22222222-2222-2222-2222-222222222229",
+        "fullName": "Forum Moderator",
+        "email": "moderator.demo@example.com",
+        "password": "Demo@12345",
+        "role": "MODERATOR",
+        "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+      }
+    ]
+  },
+  "apiPayloads": {
+    "registerStudent": {
+      "fullName": "Aarav Student",
+      "email": "student.demo@example.com",
+      "password": "Demo@12345",
+      "role": "STUDENT",
+      "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+    },
+    "registerResearcher": {
+      "fullName": "Riya Researcher",
+      "email": "researcher.demo@example.com",
+      "password": "Demo@12345",
+      "role": "RESEARCHER",
+      "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+    },
+    "registerEducator": {
+      "fullName": "Meera Educator",
+      "email": "educator.demo@example.com",
+      "password": "Demo@12345",
+      "role": "EDUCATOR",
+      "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+    },
+    "registerCourseCreator": {
+      "fullName": "Kabir Course Creator",
+      "email": "coursecreator.demo@example.com",
+      "password": "Demo@12345",
+      "role": "COURSE_CREATOR",
+      "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+    },
+    "registerTutor": {
+      "fullName": "Nisha Tutor",
+      "email": "tutor.demo@example.com",
+      "password": "Demo@12345",
+      "role": "TUTOR",
+      "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+    },
+    "registerInstitution": {
+      "fullName": "Edu Institute",
+      "email": "institution.demo@example.com",
+      "password": "Demo@12345",
+      "role": "INSTITUTION",
+      "membershipPlanId": "11111111-1111-1111-1111-111111111113"
+    },
+    "registerSeller": {
+      "fullName": "Sana Seller",
+      "email": "seller.demo@example.com",
+      "password": "Demo@12345",
+      "role": "SELLER",
+      "membershipPlanId": "11111111-1111-1111-1111-111111111112"
+    },
+    "loginStudent": {
+      "email": "student.demo@example.com",
+      "password": "Demo@12345"
+    },
+    "loginEducator": {
+      "email": "educator.demo@example.com",
+      "password": "Demo@12345"
+    },
+    "loginSeller": {
+      "email": "seller.demo@example.com",
+      "password": "Demo@12345"
+    },
+    "loginInstitution": {
+      "email": "institution.demo@example.com",
+      "password": "Demo@12345"
+    },
+    "loginAdmin": {
+      "email": "admin.demo@example.com",
+      "password": "Demo@12345"
+    },
+    "loginModerator": {
+      "email": "moderator.demo@example.com",
+      "password": "Demo@12345"
+    },
+    "createMembershipPlan": {
+      "name": "PREMIUM_PLUS",
+      "price": 79,
+      "durationDays": 90,
+      "features": "Priority borrowing, premium events, extended marketplace credits"
+    },
+    "createBookByInstitution": {
+      "title": "Distributed Systems for Enterprise Learning",
+      "author": "Anika Sharma",
+      "category": "Computer Science",
+      "description": "Reference guide for scalable learning platforms and service orchestration.",
+      "inventoryCount": 25,
+      "coverImageUrl": "https://cdn.demo.example.com/books/distributed-systems.jpg",
+      "digitalAvailable": true
+    },
+    "borrowBookByStudent": {
+      "userId": "22222222-2222-2222-2222-222222222221",
+      "bookId": "33333333-3333-3333-3333-333333333331",
+      "reservationOnly": false
+    },
+    "reserveBookByResearcher": {
+      "userId": "22222222-2222-2222-2222-222222222222",
+      "bookId": "33333333-3333-3333-3333-333333333331",
+      "reservationOnly": true
+    },
+    "createMarketplaceListingBySeller": {
+      "sellerId": "22222222-2222-2222-2222-222222222227",
+      "title": "Advanced DSA Interview Mentoring",
+      "description": "Four live sessions covering problem solving, system design basics, and mock interview review.",
+      "price": 149,
+      "imageUrl": "https://cdn.demo.example.com/services/dsa-mentoring.png"
+    },
+    "createMarketplaceListingByEducator": {
+      "sellerId": "22222222-2222-2222-2222-222222222223",
+      "title": "Microservices Architecture Bootcamp",
+      "description": "Instructor-led training for event-driven architecture, observability, and deployment patterns.",
+      "price": 299,
+      "imageUrl": "https://cdn.demo.example.com/services/microservices-bootcamp.png"
+    },
+    "placeOrderByStudent": {
+      "buyerId": "22222222-2222-2222-2222-222222222221",
+      "listingId": "44444444-4444-4444-4444-444444444441"
+    },
+    "reviewListingByStudent": {
+      "reviewerId": "22222222-2222-2222-2222-222222222221",
+      "rating": 5,
+      "comment": "Excellent sessions with practical examples and strong follow-up support."
+    },
+    "createEventByEducator": {
+      "organizerId": "22222222-2222-2222-2222-222222222223",
+      "title": "Event-Driven Systems Workshop",
+      "description": "Hands-on workshop covering Kafka events, retry handling, and consumer design.",
+      "eventDate": "2026-12-20T10:00:00+05:30",
+      "capacity": 300,
+      "ticketPrice": 59,
+      "eventType": "WORKSHOP"
+    },
+    "createEventByInstitution": {
+      "organizerId": "22222222-2222-2222-2222-222222222226",
+      "title": "Institutional Digital Library Orientation",
+      "description": "Orientation for students on digital borrowing, forums, and event participation.",
+      "eventDate": "2026-11-10T11:00:00+05:30",
+      "capacity": 500,
+      "ticketPrice": 0,
+      "eventType": "WEBINAR"
+    },
+    "registerEventByStudent": {
+      "userId": "22222222-2222-2222-2222-222222222221",
+      "eventId": "55555555-5555-5555-5555-555555555551"
+    },
+    "createThreadByResearcher": {
+      "userId": "22222222-2222-2222-2222-222222222222",
+      "title": "Best indexing strategy for mixed catalog search?",
+      "content": "Looking for guidance on title, author, and category query optimization for a large book catalog."
+    },
+    "replyThreadByTutor": {
+      "userId": "22222222-2222-2222-2222-222222222225",
+      "content": "Use targeted indexes for exact filters and measure fuzzy search separately to avoid hurting write performance."
+    },
+    "uploadMediaBySeller": {
+      "ownerType": "LISTING",
+      "ownerId": "44444444-4444-4444-4444-444444444441",
+      "mediaType": "IMAGE",
+      "cdnUrl": "https://cdn.demo.example.com/listings/dsa-mentoring-cover.png"
+    },
+    "uploadMediaByInstitution": {
+      "ownerType": "BOOK",
+      "ownerId": "33333333-3333-3333-3333-333333333331",
+      "mediaType": "IMAGE",
+      "cdnUrl": "https://cdn.demo.example.com/books/distributed-systems.jpg"
+    },
+    "manualNotificationByAdmin": {
+      "userId": "22222222-2222-2222-2222-222222222221",
+      "message": "Your premium workshop starts tomorrow at 10:00 AM. Please join 10 minutes early.",
+      "eventType": "EVENT_REMINDER"
+    }
+  },
+  "databaseReference": {
+    "books": [
+      {
+        "id": "33333333-3333-3333-3333-333333333331",
+        "title": "Distributed Systems for Enterprise Learning",
+        "author": "Anika Sharma",
+        "category": "Computer Science",
+        "description": "Reference guide for scalable learning platforms and service orchestration.",
+        "inventoryCount": 25,
+        "coverImageUrl": "https://cdn.demo.example.com/books/distributed-systems.jpg",
+        "digitalAvailable": true
+      }
+    ],
+    "marketplaceListings": [
+      {
+        "id": "44444444-4444-4444-4444-444444444441",
+        "sellerId": "22222222-2222-2222-2222-222222222227",
+        "title": "Advanced DSA Interview Mentoring",
+        "description": "Four live sessions covering problem solving, system design basics, and mock interview review.",
+        "price": 149,
+        "imageUrl": "https://cdn.demo.example.com/services/dsa-mentoring.png",
+        "averageRating": 0
+      }
+    ],
+    "learningEvents": [
+      {
+        "id": "55555555-5555-5555-5555-555555555551",
+        "organizerId": "22222222-2222-2222-2222-222222222223",
+        "title": "Event-Driven Systems Workshop",
+        "description": "Hands-on workshop covering Kafka events, retry handling, and consumer design.",
+        "eventDate": "2026-12-20T10:00:00+05:30",
+        "capacity": 300,
+        "registeredCount": 0,
+        "ticketPrice": 59,
+        "eventType": "WORKSHOP"
+      }
+    ],
+    "forumThreads": [
+      {
+        "id": "66666666-6666-6666-6666-666666666661",
+        "userId": "22222222-2222-2222-2222-222222222222",
+        "title": "Best indexing strategy for mixed catalog search?",
+        "content": "Looking for guidance on title, author, and category query optimization for a large book catalog.",
+        "status": "OPEN"
+      }
+    ],
+    "mediaAssets": [
+      {
+        "id": "77777777-7777-7777-7777-777777777771",
+        "ownerType": "LISTING",
+        "ownerId": "44444444-4444-4444-4444-444444444441",
+        "mediaType": "IMAGE",
+        "cdnUrl": "https://cdn.demo.example.com/listings/dsa-mentoring-cover.png"
+      }
+    ],
+    "notifications": [
+      {
+        "id": "88888888-8888-8888-8888-888888888881",
+        "userId": "22222222-2222-2222-2222-222222222221",
+        "eventType": "EVENT_REMINDER",
+        "message": "Your premium workshop starts tomorrow at 10:00 AM. Please join 10 minutes early."
+      }
+    ]
+  }
+}
