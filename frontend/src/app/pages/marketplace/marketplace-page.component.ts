@@ -60,7 +60,7 @@ export class MarketplacePageComponent implements OnInit {
     title: 'One-to-One Data Structures Mentoring',
     description: 'Live mentoring session for interviews and practical project guidance.',
     price: 99,
-    imageUrl: 'https://cdn.example.com/services/mentoring.png'
+    imageUrl: 'https://cdn.demo.digitallibrary.org/services/mentoring.png'
   };
 
   order = {
@@ -101,6 +101,7 @@ export class MarketplacePageComponent implements OnInit {
   private loadListings(): void {
     this.api.get<Array<any>>('/marketplace/listings').subscribe((result) => {
       this.listings = result;
+      console.log('Listings loaded:', this.listings, result);
       if (result.length > 0) {
         this.order.listingId = result[0].id;
       }

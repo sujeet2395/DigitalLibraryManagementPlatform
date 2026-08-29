@@ -56,7 +56,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222221",
         "fullName": "Aarav Student",
-        "email": "student.demo@example.com",
+        "email": "student.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "STUDENT",
         "membershipPlanId": "11111111-1111-1111-1111-111111111112"
@@ -64,7 +64,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222222",
         "fullName": "Riya Researcher",
-        "email": "researcher.demo@example.com",
+        "email": "researcher.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "RESEARCHER",
         "membershipPlanId": "11111111-1111-1111-1111-111111111112"
@@ -72,7 +72,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222223",
         "fullName": "Meera Educator",
-        "email": "educator.demo@example.com",
+        "email": "educator.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "EDUCATOR",
         "membershipPlanId": "11111111-1111-1111-1111-111111111112"
@@ -80,7 +80,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222224",
         "fullName": "Kabir Course Creator",
-        "email": "coursecreator.demo@example.com",
+        "email": "coursecreator.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "COURSE_CREATOR",
         "membershipPlanId": "11111111-1111-1111-1111-111111111112"
@@ -88,7 +88,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222225",
         "fullName": "Nisha Tutor",
-        "email": "tutor.demo@example.com",
+        "email": "tutor.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "TUTOR",
         "membershipPlanId": "11111111-1111-1111-1111-111111111112"
@@ -96,7 +96,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222226",
         "fullName": "Edu Institute",
-        "email": "institution.demo@example.com",
+        "email": "institution.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "INSTITUTION",
         "membershipPlanId": "11111111-1111-1111-1111-111111111113"
@@ -104,7 +104,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222227",
         "fullName": "Sana Seller",
-        "email": "seller.demo@example.com",
+        "email": "seller.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "SELLER",
         "membershipPlanId": "11111111-1111-1111-1111-111111111112"
@@ -112,7 +112,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222228",
         "fullName": "Admin User",
-        "email": "admin.demo@example.com",
+        "email": "admin.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "ADMIN",
         "membershipPlanId": "11111111-1111-1111-1111-111111111113"
@@ -120,7 +120,7 @@
       {
         "id": "22222222-2222-2222-2222-222222222229",
         "fullName": "Forum Moderator",
-        "email": "moderator.demo@example.com",
+        "email": "moderator.demo@digitallibrary.org",
         "password": "Demo@12345",
         "role": "MODERATOR",
         "membershipPlanId": "11111111-1111-1111-1111-111111111112"
@@ -130,75 +130,75 @@
   "apiPayloads": {
     "registerStudent": {
       "fullName": "Aarav Student",
-      "email": "student.demo@example.com",
+      "email": "student.demo@digitallibrary.org",
       "password": "Demo@12345",
       "role": "STUDENT",
       "membershipPlanId": "11111111-1111-1111-1111-111111111112"
     },
     "registerResearcher": {
       "fullName": "Riya Researcher",
-      "email": "researcher.demo@example.com",
+      "email": "researcher.demo@digitallibrary.org",
       "password": "Demo@12345",
       "role": "RESEARCHER",
       "membershipPlanId": "11111111-1111-1111-1111-111111111112"
     },
     "registerEducator": {
       "fullName": "Meera Educator",
-      "email": "educator.demo@example.com",
+      "email": "educator.demo@digitallibrary.org",
       "password": "Demo@12345",
       "role": "EDUCATOR",
       "membershipPlanId": "11111111-1111-1111-1111-111111111112"
     },
     "registerCourseCreator": {
       "fullName": "Kabir Course Creator",
-      "email": "coursecreator.demo@example.com",
+      "email": "coursecreator.demo@digitallibrary.org",
       "password": "Demo@12345",
       "role": "COURSE_CREATOR",
       "membershipPlanId": "11111111-1111-1111-1111-111111111112"
     },
     "registerTutor": {
       "fullName": "Nisha Tutor",
-      "email": "tutor.demo@example.com",
+      "email": "tutor.demo@digitallibrary.org",
       "password": "Demo@12345",
       "role": "TUTOR",
       "membershipPlanId": "11111111-1111-1111-1111-111111111112"
     },
     "registerInstitution": {
       "fullName": "Edu Institute",
-      "email": "institution.demo@example.com",
+      "email": "institution.demo@digitallibrary.org",
       "password": "Demo@12345",
       "role": "INSTITUTION",
       "membershipPlanId": "11111111-1111-1111-1111-111111111113"
     },
     "registerSeller": {
       "fullName": "Sana Seller",
-      "email": "seller.demo@example.com",
+      "email": "seller.demo@digitallibrary.org",
       "password": "Demo@12345",
       "role": "SELLER",
       "membershipPlanId": "11111111-1111-1111-1111-111111111112"
     },
     "loginStudent": {
-      "email": "student.demo@example.com",
+      "email": "student.demo@digitallibrary.org",
       "password": "Demo@12345"
     },
     "loginEducator": {
-      "email": "educator.demo@example.com",
+      "email": "educator.demo@digitallibrary.org",
       "password": "Demo@12345"
     },
     "loginSeller": {
-      "email": "seller.demo@example.com",
+      "email": "seller.demo@digitallibrary.org",
       "password": "Demo@12345"
     },
     "loginInstitution": {
-      "email": "institution.demo@example.com",
+      "email": "institution.demo@digitallibrary.org",
       "password": "Demo@12345"
     },
     "loginAdmin": {
-      "email": "admin.demo@example.com",
+      "email": "admin.demo@digitallibrary.org",
       "password": "Demo@12345"
     },
     "loginModerator": {
-      "email": "moderator.demo@example.com",
+      "email": "moderator.demo@digitallibrary.org",
       "password": "Demo@12345"
     },
     "createMembershipPlan": {
@@ -213,7 +213,7 @@
       "category": "Computer Science",
       "description": "Reference guide for scalable learning platforms and service orchestration.",
       "inventoryCount": 25,
-      "coverImageUrl": "https://cdn.demo.example.com/books/distributed-systems.jpg",
+      "coverImageUrl": "https://cdn.demo.digitallibrary.org/books/distributed-systems.jpg",
       "digitalAvailable": true
     },
     "borrowBookByStudent": {
@@ -231,14 +231,14 @@
       "title": "Advanced DSA Interview Mentoring",
       "description": "Four live sessions covering problem solving, system design basics, and mock interview review.",
       "price": 149,
-      "imageUrl": "https://cdn.demo.example.com/services/dsa-mentoring.png"
+      "imageUrl": "https://cdn.demo.digitallibrary.org/services/dsa-mentoring.png"
     },
     "createMarketplaceListingByEducator": {
       "sellerId": "22222222-2222-2222-2222-222222222223",
       "title": "Microservices Architecture Bootcamp",
       "description": "Instructor-led training for event-driven architecture, observability, and deployment patterns.",
       "price": 299,
-      "imageUrl": "https://cdn.demo.example.com/services/microservices-bootcamp.png"
+      "imageUrl": "https://cdn.demo.digitallibrary.org/services/microservices-bootcamp.png"
     },
     "placeOrderByStudent": {
       "buyerId": "22222222-2222-2222-2222-222222222221",
@@ -284,13 +284,13 @@
       "ownerType": "LISTING",
       "ownerId": "44444444-4444-4444-4444-444444444441",
       "mediaType": "IMAGE",
-      "cdnUrl": "https://cdn.demo.example.com/listings/dsa-mentoring-cover.png"
+      "cdnUrl": "https://cdn.demo.digitallibrary.org/listings/dsa-mentoring-cover.png"
     },
     "uploadMediaByInstitution": {
       "ownerType": "BOOK",
       "ownerId": "33333333-3333-3333-3333-333333333331",
       "mediaType": "IMAGE",
-      "cdnUrl": "https://cdn.demo.example.com/books/distributed-systems.jpg"
+      "cdnUrl": "https://cdn.demo.digitallibrary.org/books/distributed-systems.jpg"
     },
     "manualNotificationByAdmin": {
       "userId": "22222222-2222-2222-2222-222222222221",
@@ -307,7 +307,7 @@
         "category": "Computer Science",
         "description": "Reference guide for scalable learning platforms and service orchestration.",
         "inventoryCount": 25,
-        "coverImageUrl": "https://cdn.demo.example.com/books/distributed-systems.jpg",
+        "coverImageUrl": "https://cdn.demo.digitallibrary.org/books/distributed-systems.jpg",
         "digitalAvailable": true
       }
     ],
@@ -318,7 +318,7 @@
         "title": "Advanced DSA Interview Mentoring",
         "description": "Four live sessions covering problem solving, system design basics, and mock interview review.",
         "price": 149,
-        "imageUrl": "https://cdn.demo.example.com/services/dsa-mentoring.png",
+        "imageUrl": "https://cdn.demo.digitallibrary.org/services/dsa-mentoring.png",
         "averageRating": 0
       }
     ],
@@ -350,7 +350,7 @@
         "ownerType": "LISTING",
         "ownerId": "44444444-4444-4444-4444-444444444441",
         "mediaType": "IMAGE",
-        "cdnUrl": "https://cdn.demo.example.com/listings/dsa-mentoring-cover.png"
+        "cdnUrl": "https://cdn.demo.digitallibrary.org/listings/dsa-mentoring-cover.png"
       }
     ],
     "notifications": [

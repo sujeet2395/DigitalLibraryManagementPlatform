@@ -62,7 +62,7 @@ export class LibraryPageComponent implements OnInit {
     category: 'Software Engineering',
     description: 'A practical guide for scalable distributed systems.',
     inventoryCount: 20,
-    coverImageUrl: 'https://cdn.example.com/books/architecture.jpg',
+    coverImageUrl: 'https://cdn.demo.digitallibrary.org/books/architecture.jpg',
     digitalAvailable: true
   };
 
@@ -92,6 +92,7 @@ export class LibraryPageComponent implements OnInit {
   private loadBooks(): void {
     this.api.get<Array<any>>('/library/books').subscribe((result) => {
       this.books = result;
+      console.log('Books loaded:', this.books, result);
       if (result.length > 0) {
         this.borrow.bookId = result[0].id;
       }
