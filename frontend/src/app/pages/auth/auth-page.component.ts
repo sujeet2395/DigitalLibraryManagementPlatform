@@ -98,7 +98,12 @@ export class AuthPageComponent implements OnInit {
     this.api.post<any>('/auth/login', this.login).subscribe({
       next: (result) => {
         this.authToken = result.accessToken;
-        this.auth.setToken(result.accessToken);
+        this.auth.setToken(result.accessToken, {
+          userId: result.userId,
+          fullName: result.fullName,
+          email: result.email,
+          role: result.role
+        });
         this.router.navigate(['/library']);
       },
       error: (err) => (this.authToken = err.error?.message ?? 'Login failed')

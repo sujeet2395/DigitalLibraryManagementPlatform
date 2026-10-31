@@ -1,13 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <header class="site-header">
+    <header class="site-header" *ngIf="!isLibraryRoute">
       <div class="container bar">
         <div>
           <h1>Digital Library Marketplace</h1>
@@ -26,7 +26,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       </div>
     </header>
 
-    <main class="container main-content">
+    <main [class]="isLibraryRoute ? 'library-page-frame' : 'container main-content'">
       <router-outlet></router-outlet>
     </main>
   `,
@@ -72,6 +72,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
         padding: 1rem 0 2.5rem;
       }
 
+      .library-page-frame {
+        padding: 0;
+      }
+
       @media (max-width: 900px) {
         .bar {
           flex-direction: column;
@@ -81,5 +85,11 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     `
   ]
 })
-export class AppComponent {}
+export class AppComponent {
+  constructor(private readonly router: Router) {}
+
+  get isLibraryRoute(): boolean {
+    return this.router.url.startsWith('/library');
+  }
+}
 

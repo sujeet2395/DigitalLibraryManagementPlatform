@@ -7,6 +7,7 @@ frontend/node_modules/
 frontend/dist/
 frontend/.angular/
 frontend/.npm-cache/
+enterprise_digital_library_screens/
 
 # General
 *.log
