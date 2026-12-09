@@ -2,7 +2,10 @@ package com.digital.library.marketplace;
 
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.digital.library.common.ApiResponse;
 import com.digital.library.common.PlatformEventPublisher;
@@ -16,8 +19,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.digital.library.auth.AuthenticatedUser;
+import org.springframework.transaction.annotation.Transactional;
 
 @RestController
 @RequestMapping("/api/marketplace")
@@ -43,43 +50,79 @@ public class MarketplaceController {
     @PostMapping("/listings")
     @ResponseStatus(HttpStatus.CREATED)
     @CacheEvict(value = "listings", allEntries = true)
-    public ApiResponse createListing(@Valid @RequestBody MarketplaceListingRequest request) {
+    public ApiResponse createListing(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @Valid @RequestBody MarketplaceListingRequest request
+    ) {
+        if (!authenticatedUser.userId().equals(request.sellerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A listing can only be created for the signed-in seller.");
+        }
         MarketplaceListing listing = new MarketplaceListing();
-        listing.setSellerId(request.sellerId());
+        listing.setSellerId(authenticatedUser.userId());
         listing.setTitle(request.title());
         listing.setDescription(request.description());
         listing.setPrice(request.price());
         listing.setImageUrl(request.imageUrl());
+        listing.setResourceType(request.resourceType() == null || request.resourceType().isBlank() ? "E-book" : request.resourceType());
+        listing.setInstitutionalAccessOnly(Boolean.TRUE.equals(request.institutionalAccessOnly()));
+        listing.setStatus("DRAFT".equalsIgnoreCase(request.status()) ? "DRAFT" : "PUBLISHED");
 
         MarketplaceListing saved = listingRepository.save(listing);
-        eventPublisher.publish(
-                "SERVICE_CREATED",
-                "LISTING",
-                saved.getId().toString(),
-                saved.getSellerId().toString(),
-                "{\"title\":\"" + saved.getTitle() + "\"}"
-        );
+        if ("PUBLISHED".equals(saved.getStatus())) {
+            eventPublisher.publish(
+                    "SERVICE_CREATED",
+                    "LISTING",
+                    saved.getId().toString(),
+                    saved.getSellerId().toString(),
+                    "{\"title\":\"" + saved.getTitle() + "\"}"
+            );
+        }
 
         return ApiResponse.ok("Marketplace listing created", Map.of("listingId", saved.getId()));
     }
 
     @GetMapping("/listings")
     @Cacheable("listings")
-    public List<MarketplaceListing> listListings() {
-        return listingRepository.findAll();
+    public List<MarketplaceListing> listListings(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String resourceType,
+            @RequestParam(required = false) Boolean institutionalAccessOnly
+    ) {
+        return listingRepository.findAll().stream()
+                .filter(listing -> "PUBLISHED".equalsIgnoreCase(listing.getStatus()))
+                .filter(listing -> q == null || q.isBlank()
+                        || listing.getTitle().toLowerCase().contains(q.toLowerCase())
+                        || listing.getDescription().toLowerCase().contains(q.toLowerCase()))
+                .filter(listing -> resourceType == null || resourceType.isBlank()
+                        || resourceType.equalsIgnoreCase(listing.getResourceType()))
+                .filter(listing -> institutionalAccessOnly == null
+                        || institutionalAccessOnly.equals(listing.getInstitutionalAccessOnly()))
+                .toList();
     }
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse placeOrder(@Valid @RequestBody PlaceOrderRequest request) {
+    public ApiResponse placeOrder(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @Valid @RequestBody PlaceOrderRequest request
+    ) {
+        if (!authenticatedUser.userId().equals(request.buyerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An order can only be placed for the signed-in user.");
+        }
         MarketplaceListing listing = listingRepository.findById(request.listingId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found"));
+        if (!"PUBLISHED".equalsIgnoreCase(listing.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found");
+        }
+        if (authenticatedUser.userId().equals(listing.getSellerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot order your own listing.");
+        }
 
         MarketplaceOrder order = new MarketplaceOrder();
         order.setBuyerId(request.buyerId());
         order.setListingId(request.listingId());
         order.setAmount(listing.getPrice());
-        order.setStatus("PAID");
+        order.setStatus("CONFIRMED");
         MarketplaceOrder saved = orderRepository.save(order);
 
         eventPublisher.publish(
@@ -90,21 +133,48 @@ public class MarketplaceController {
                 "{\"listingId\":\"" + request.listingId() + "\",\"amount\":" + saved.getAmount() + "}"
         );
 
-        return ApiResponse.ok("Order placed", Map.of("orderId", saved.getId(), "amount", saved.getAmount()));
+        return ApiResponse.ok("Order confirmed", Map.of(
+                "orderId", saved.getId(),
+                "listingId", saved.getListingId(),
+                "amount", saved.getAmount(),
+                "orderStatus", saved.getStatus(),
+                "createdAt", saved.getCreatedAt()
+        ));
     }
 
     @PostMapping("/listings/{listingId}/reviews")
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     @CacheEvict(value = "listings", allEntries = true)
-    public ApiResponse reviewListing(@PathVariable UUID listingId, @Valid @RequestBody ListingReviewRequest request) {
-        MarketplaceListing listing = listingRepository.findById(listingId)
+    public ApiResponse reviewListing(
+            @PathVariable UUID listingId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
+            @Valid @RequestBody ListingReviewRequest request
+    ) {
+        if (!authenticatedUser.userId().equals(request.reviewerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A review can only be submitted for the signed-in user.");
+        }
+        MarketplaceListing listing = listingRepository.findByIdForUpdate(listingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found"));
+        if (!"PUBLISHED".equalsIgnoreCase(listing.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found");
+        }
+        boolean hasOrder = orderRepository.existsByBuyerIdAndListingIdAndStatusIgnoreCase(
+                authenticatedUser.userId(), listingId, "CONFIRMED")
+                || orderRepository.existsByBuyerIdAndListingIdAndStatusIgnoreCase(
+                authenticatedUser.userId(), listingId, "PAID");
+        if (!hasOrder) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A confirmed order is required before reviewing a listing.");
+        }
+        if (reviewRepository.existsByListingIdAndReviewerId(listingId, authenticatedUser.userId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already reviewed this listing.");
+        }
 
         ListingReview review = new ListingReview();
         review.setListingId(listingId);
-        review.setReviewerId(request.reviewerId());
+        review.setReviewerId(authenticatedUser.userId());
         review.setRating(request.rating());
-        review.setComment(request.comment());
+        review.setComment(request.comment().trim());
         reviewRepository.save(review);
 
         List<ListingReview> reviews = reviewRepository.findByListingId(listingId);
@@ -116,7 +186,7 @@ public class MarketplaceController {
                 "LISTING_REVIEWED",
                 "LISTING",
                 listingId.toString(),
-                request.reviewerId().toString(),
+                authenticatedUser.userId().toString(),
                 "{\"rating\":" + request.rating() + "}"
         );
 
@@ -124,8 +194,51 @@ public class MarketplaceController {
     }
 
     @GetMapping("/orders/user/{userId}")
-    public List<MarketplaceOrder> userOrders(@PathVariable UUID userId) {
-        return orderRepository.findByBuyerId(userId);
+    public List<MarketplaceOrderView> userOrders(
+            @PathVariable UUID userId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser
+    ) {
+        if (!authenticatedUser.userId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Orders can only be viewed by their buyer.");
+        }
+        List<MarketplaceOrder> orders = orderRepository.findByBuyerIdOrderByCreatedAtDesc(userId);
+        if (orders.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> listingIds = orders.stream().map(MarketplaceOrder::getListingId).collect(Collectors.toSet());
+        Map<UUID, MarketplaceListing> listings = new HashMap<>();
+        if (!listingIds.isEmpty()) {
+            listingRepository.findAllById(listingIds).forEach(listing -> listings.put(listing.getId(), listing));
+        }
+        Set<UUID> reviewedListingIds = reviewRepository.findByListingIdInAndReviewerId(listingIds, userId).stream()
+                .map(ListingReview::getListingId)
+                .collect(Collectors.toSet());
+
+        return orders.stream().map(order -> {
+            MarketplaceListing listing = listings.get(order.getListingId());
+            return new MarketplaceOrderView(
+                    order.getId(),
+                    order.getListingId(),
+                    order.getAmount(),
+                    order.getStatus(),
+                    order.getCreatedAt(),
+                    listing == null ? "Unavailable resource" : listing.getTitle(),
+                    listing == null ? "Resource" : listing.getResourceType(),
+                    listing == null ? null : listing.getImageUrl(),
+                    reviewedListingIds.contains(order.getListingId()),
+                    listing == null ? 0.0 : listing.getAverageRating()
+            );
+        }).toList();
+    }
+
+    @GetMapping("/listings/{listingId}/reviews")
+    public List<ListingReviewView> listingReviews(@PathVariable UUID listingId) {
+        MarketplaceListing listing = listingRepository.findById(listingId)
+                .filter(item -> "PUBLISHED".equalsIgnoreCase(item.getStatus()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found"));
+        return reviewRepository.findByListingIdOrderByCreatedAtDesc(listing.getId()).stream()
+                .map(ListingReviewView::from)
+                .toList();
     }
 }
 

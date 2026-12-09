@@ -34,9 +34,12 @@ Sample payloads for every flow are available in [demo-api-sample-data.json](f:/s
 ### Use Case 3: Buy a Marketplace Service
 
 1. Call `GET /api/marketplace/listings`
-2. Choose `listingId`
-3. Call `POST /api/marketplace/orders`
-4. Optionally call `POST /api/marketplace/listings/{listingId}/reviews`
+2. Open a listing and read reviews through `GET /api/marketplace/listings/{listingId}/reviews`
+3. Review the listing and confirm checkout through `POST /api/marketplace/orders`
+4. Show the returned `orderId` as the confirmation and load order history through `GET /api/marketplace/orders/user/{userId}`
+5. After a confirmed order, optionally submit one review through `POST /api/marketplace/listings/{listingId}/reviews`
+
+The current checkout records and confirms an order; it does not collect payment details. Order history and review writes are scoped to the signed-in buyer.
 
 ### Use Case 4: Register for an Event
 

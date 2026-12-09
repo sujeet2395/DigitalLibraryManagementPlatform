@@ -11,7 +11,10 @@ public record MarketplaceListingRequest(
         @NotBlank String title,
         @NotBlank String description,
         @NotNull BigDecimal price,
-        String imageUrl
+        String imageUrl,
+        String resourceType,
+        Boolean institutionalAccessOnly,
+        String status
 ) {
 }
 

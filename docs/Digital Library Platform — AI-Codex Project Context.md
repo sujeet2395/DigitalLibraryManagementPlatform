@@ -440,6 +440,7 @@ GET /api/marketplace/listings
 POST /api/marketplace/listings
 POST /api/marketplace/orders
 GET /api/marketplace/orders/user/{userId}
+GET /api/marketplace/listings/{listingId}/reviews
 POST /api/marketplace/listings/{listingId}/reviews
 
 Events:

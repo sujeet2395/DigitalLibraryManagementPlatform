@@ -15,5 +15,11 @@ export class ApiService {
   post<T>(path: string, payload: unknown): Observable<T> {
     return this.http.post<T>(`${environment.apiBaseUrl}${path}`, payload);
   }
+
+  upload<T>(path: string, file: File): Observable<T> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<T>(`${environment.apiBaseUrl}${path}`, body);
+  }
 }
 

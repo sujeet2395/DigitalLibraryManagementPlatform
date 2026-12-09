@@ -6,6 +6,11 @@ import { LibraryCatalogPageComponent } from './pages/library/library-catalog-pag
 import { LibraryBookDetailPageComponent } from './pages/library/library-book-detail-page.component';
 import { LibraryBorrowingsPageComponent } from './pages/library/library-borrowings-page.component';
 import { MarketplacePageComponent } from './pages/marketplace/marketplace-page.component';
+import { CreateListingPageComponent } from './pages/marketplace/create-listing-page.component';
+import { MarketplaceListingDetailPageComponent } from './pages/marketplace/marketplace-listing-detail-page.component';
+import { MarketplaceCheckoutPageComponent } from './pages/marketplace/marketplace-checkout-page.component';
+import { MarketplaceOrdersPageComponent } from './pages/marketplace/marketplace-orders-page.component';
+import { MarketplaceOrderConfirmationPageComponent } from './pages/marketplace/marketplace-order-confirmation-page.component';
 import { EventsPageComponent } from './pages/events/events-page.component';
 import { ForumPageComponent } from './pages/forum/forum-page.component';
 import { AnalyticsPageComponent } from './pages/analytics/analytics-page.component';
@@ -19,6 +24,11 @@ export const appRoutes: Routes = [
   { path: 'library', component: LibraryCatalogPageComponent },
   { path: 'library/borrowings', component: LibraryBorrowingsPageComponent },
   { path: 'library/:bookId', component: LibraryBookDetailPageComponent },
+  { path: 'marketplace/listings/new', component: CreateListingPageComponent },
+  { path: 'marketplace/orders/:orderId/confirmation', component: MarketplaceOrderConfirmationPageComponent },
+  { path: 'marketplace/orders', component: MarketplaceOrdersPageComponent },
+  { path: 'marketplace/checkout/:listingId', component: MarketplaceCheckoutPageComponent },
+  { path: 'marketplace/:listingId', component: MarketplaceListingDetailPageComponent },
   { path: 'marketplace', component: MarketplacePageComponent },
   { path: 'events', component: EventsPageComponent },
   { path: 'forum', component: ForumPageComponent },

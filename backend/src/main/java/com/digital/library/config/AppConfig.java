@@ -2,6 +2,7 @@ package com.digital.library.config;
 
 import java.util.HashMap;
 import java.util.Map;
+import jakarta.servlet.MultipartConfigElement;
 
 import com.digital.library.common.PlatformEvent;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -17,7 +18,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
@@ -27,6 +27,12 @@ import org.springframework.kafka.support.serializer.JsonSerializer;
 
 @Configuration
 public class AppConfig {
+
+    @Bean
+    public MultipartConfigElement multipartConfigElement() {
+        long maxFileSize = 50L * 1024 * 1024;
+        return new MultipartConfigElement("", maxFileSize, maxFileSize + 1024 * 1024, 0);
+    }
 
     @Bean
     public ProducerFactory<String, PlatformEvent> producerFactory(
@@ -54,13 +60,16 @@ public class AppConfig {
     }
 
     @Bean
-    public RedisCacheManager cacheManager(RedisConnectionFactory factory) {
+    public RedisCacheManager cacheManager(RedisConnectionFactory factory, ObjectMapper objectMapper) {
+
+        Jackson2JsonRedisSerializer<Object> redisSerializer =
+                new Jackson2JsonRedisSerializer<>(objectMapper, Object.class);
 
         RedisCacheConfiguration config =
             RedisCacheConfiguration.defaultCacheConfig()
                 .serializeValuesWith(
                     RedisSerializationContext.SerializationPair.fromSerializer(
-                        new Jackson2JsonRedisSerializer<>(Object.class)));
+                        redisSerializer));
 
         return RedisCacheManager.builder(factory)
                 .cacheDefaults(config)

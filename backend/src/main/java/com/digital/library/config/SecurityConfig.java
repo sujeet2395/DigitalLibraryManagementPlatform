@@ -45,6 +45,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
+                                "/api/media/files/**",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/api-docs/**",
@@ -53,6 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/memberships").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/library/books").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/marketplace/listings").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/marketplace/listings/*/reviews").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/events").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/forum/threads").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/forum/threads/*/replies").permitAll()
@@ -63,6 +65,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/events")
                         .hasAnyRole("EDUCATOR", "COURSE_CREATOR", "TUTOR", "INSTITUTION", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/media")
+                        .hasAnyRole("SELLER", "EDUCATOR", "COURSE_CREATOR", "TUTOR", "INSTITUTION", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/media/upload")
                         .hasAnyRole("SELLER", "EDUCATOR", "COURSE_CREATOR", "TUTOR", "INSTITUTION", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/forum/threads/*/lock").hasAnyRole("ADMIN", "MODERATOR")
                         .requestMatchers(HttpMethod.POST, "/api/admin/forums/*/lock").hasAnyRole("ADMIN", "MODERATOR")

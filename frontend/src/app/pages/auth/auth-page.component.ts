@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
@@ -40,6 +40,7 @@ export class AuthPageComponent {
     private readonly api: ApiService,
     readonly auth: AuthService,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
     destroyRef: DestroyRef
   ) {
     this.updateMode();
@@ -67,7 +68,11 @@ export class AuthPageComponent {
           email: result.email,
           role: result.role
         });
-        this.router.navigate(['/library']);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        const safeReturnUrl = returnUrl?.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.includes('\\')
+          ? returnUrl
+          : '/library';
+        this.router.navigateByUrl(safeReturnUrl);
       },
       error: (error) => {
         this.errorMessage = this.readError(error, 'We could not sign you in. Check your details and try again.');
