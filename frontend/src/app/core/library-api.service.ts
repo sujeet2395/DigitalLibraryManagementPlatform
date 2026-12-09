@@ -26,6 +26,16 @@ export interface ApiResponse {
   data: Record<string, unknown>;
 }
 
+export interface BorrowRecord {
+  id: string;
+  userId: string;
+  bookId: string;
+  borrowedAt: string;
+  dueAt: string;
+  returnedAt?: string | null;
+  status: 'BORROWED' | 'RESERVED' | 'RETURNED' | string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LibraryApiService {
   constructor(private readonly api: ApiService) {}
@@ -34,7 +44,15 @@ export class LibraryApiService {
     return this.api.get<LibraryBook[]>('/library/books');
   }
 
+  getBorrowings(userId: string): Observable<BorrowRecord[]> {
+    return this.api.get<BorrowRecord[]>(`/library/borrow/user/${encodeURIComponent(userId)}`);
+  }
+
   borrowBook(request: BorrowRequest): Observable<ApiResponse> {
     return this.api.post<ApiResponse>('/library/borrow', request);
+  }
+
+  returnBook(recordId: string): Observable<ApiResponse> {
+    return this.api.post<ApiResponse>(`/library/return/${encodeURIComponent(recordId)}`, {});
   }
 }

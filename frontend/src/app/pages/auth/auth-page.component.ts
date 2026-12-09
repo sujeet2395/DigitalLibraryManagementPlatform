@@ -1,103 +1,66 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Component, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule, NgForm } from '@angular/forms';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 
+type AuthMode = 'login' | 'register';
+type PublicRole = 'STUDENT' | 'RESEARCHER' | 'EDUCATOR' | 'COURSE_CREATOR' | 'TUTOR' | 'INSTITUTION' | 'SELLER';
+
+interface AuthResponse {
+  userId: string;
+  fullName: string;
+  email: string;
+  role: string;
+  accessToken: string;
+}
+
 @Component({
   standalone: true,
   selector: 'app-auth-page',
-  imports: [CommonModule, FormsModule],
-  template: `
-    <section class="grid grid-2">
-      <article class="card">
-        <h2 class="section-title">Register User</h2>
-        <div class="form-row">
-          <input [(ngModel)]="register.fullName" placeholder="Full name" />
-          <input [(ngModel)]="register.email" placeholder="Email" />
-          <input [(ngModel)]="register.password" placeholder="Password" type="password" />
-          <select [(ngModel)]="register.role">
-            <option *ngFor="let role of roles" [value]="role">{{ role }}</option>
-          </select>
-          <select [(ngModel)]="register.membershipPlanId">
-            <option [ngValue]="null">No membership</option>
-            <option *ngFor="let plan of memberships" [ngValue]="plan.id">{{ plan.name }}</option>
-          </select>
-          <button (click)="registerUser()">Register</button>
-        </div>
-        <p class="small">{{ registerResult }}</p>
-      </article>
-
-      <article class="card">
-        <h2 class="section-title">Login</h2>
-        <div class="form-row" *ngIf="!auth.isLoggedIn()">
-          <input [(ngModel)]="login.email" placeholder="Email" />
-          <input [(ngModel)]="login.password" placeholder="Password" type="password" />
-          <button (click)="loginUser()">Login</button>
-        </div>
-        <div class="form-row" *ngIf="auth.isLoggedIn()">
-          <button (click)="logout()">Logout</button>
-        </div>
-        <pre class="small">{{ authToken }}</pre>
-      </article>
-    </section>
-  `
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './auth-page.component.html',
+  styleUrls: ['./auth-page.component.css']
 })
-export class AuthPageComponent implements OnInit {
-  memberships: Array<any> = [];
-  authToken = '';
-  registerResult = '';
-
-  roles = [
-    'STUDENT',
-    'RESEARCHER',
-    'EDUCATOR',
-    'COURSE_CREATOR',
-    'TUTOR',
-    'INSTITUTION',
-    'SELLER',
-    'ADMIN',
-    'MODERATOR'
-  ];
-
-  register = {
-    fullName: 'Demo User',
-    email: 'demo.user@digitallibrary.org',
-    password: 'Password123!',
-    role: 'STUDENT',
-    membershipPlanId: null as string | null
-  };
-
-  login = {
-    email: 'demo.user@digitallibrary.org',
-    password: 'Password123!'
-  };
+export class AuthPageComponent {
+  mode: AuthMode = 'login';
+  login = { email: '', password: '' };
+  register = { fullName: '', email: '', password: '', role: '' as PublicRole | '' };
+  showLoginPassword = false;
+  showRegisterPassword = false;
+  submitting = false;
+  errorMessage = '';
+  successMessage = '';
 
   constructor(
     private readonly api: ApiService,
     readonly auth: AuthService,
-    private readonly router: Router
-  ) {}
+    private readonly router: Router,
+    destroyRef: DestroyRef
+  ) {
+    this.updateMode();
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd), takeUntilDestroyed(destroyRef))
+      .subscribe(() => this.updateMode());
 
-  ngOnInit(): void {
-    this.api.get<Array<any>>('/memberships').subscribe((result) => {
-      this.memberships = result;
-    });
   }
 
-  registerUser(): void {
-    this.api.post<any>('/auth/register', this.register).subscribe({
-      next: (result) => (this.registerResult = JSON.stringify(result)),
-      error: (err) => (this.registerResult = err.error?.message ?? 'Registration failed')
-    });
-  }
+  submitLogin(form: NgForm): void {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (this.submitting) return;
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.submitting = true;
 
-  loginUser(): void {
-    this.api.post<any>('/auth/login', this.login).subscribe({
+    this.api.post<AuthResponse>('/auth/login', this.login).subscribe({
       next: (result) => {
-        this.authToken = result.accessToken;
         this.auth.setToken(result.accessToken, {
           userId: result.userId,
           fullName: result.fullName,
@@ -106,14 +69,72 @@ export class AuthPageComponent implements OnInit {
         });
         this.router.navigate(['/library']);
       },
-      error: (err) => (this.authToken = err.error?.message ?? 'Login failed')
+      error: (error) => {
+        this.errorMessage = this.readError(error, 'We could not sign you in. Check your details and try again.');
+        this.submitting = false;
+      }
+    });
+  }
+
+  submitRegistration(form: NgForm): void {
+    if (form.invalid) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (this.submitting || !this.register.role) return;
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.submitting = true;
+
+    this.api.post<unknown>('/auth/register', {
+      fullName: this.register.fullName.trim(),
+      email: this.register.email.trim(),
+      password: this.register.password,
+      role: this.register.role,
+      membershipPlanId: null
+    }).subscribe({
+      next: () => {
+        this.submitting = false;
+        this.router.navigate(['/login'], {
+          state: {
+            registrationSuccess: true,
+            email: this.register.email.trim()
+          }
+        });
+      },
+      error: (error) => {
+        this.errorMessage = this.readError(error, 'We could not create your account. Please try again.');
+        this.submitting = false;
+      }
     });
   }
 
   logout(): void {
     this.auth.logout();
-    this.authToken = '';
-    this.router.navigate(['/auth']);
+    void this.router.navigateByUrl('/login', { replaceUrl: true });
+  }
+
+  private updateMode(): void {
+    this.mode = this.router.url.startsWith('/register') ? 'register' : 'login';
+    this.errorMessage = '';
+    this.restoreRegistrationMessage();
+  }
+
+  private restoreRegistrationMessage(): void {
+    const navigationState = this.router.getCurrentNavigation()?.extras.state ?? window.history.state;
+    if (this.mode === 'login' && navigationState?.['registrationSuccess']) {
+      this.successMessage = 'Your account is ready. Sign in to continue.';
+      this.login.email = navigationState['email'] ?? '';
+    } else {
+      this.successMessage = '';
+    }
+  }
+
+  get signedInName(): string {
+    return this.auth.getUser()?.fullName ?? 'your account';
+  }
+
+  private readError(error: { error?: { message?: string }; message?: string }, fallback: string): string {
+    return error.error?.message ?? error.message ?? fallback;
   }
 }
-

@@ -7,7 +7,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <header class="site-header" *ngIf="!isLibraryRoute">
+    <header class="site-header" *ngIf="!isLibraryRoute && !isAuthRoute">
       <div class="container bar">
         <div>
           <h1>Digital Library Marketplace</h1>
@@ -15,7 +15,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
         </div>
         <nav>
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-          <a routerLink="/auth" routerLinkActive="active">Auth</a>
+          <a routerLink="/login" routerLinkActive="active">Sign in</a>
           <a routerLink="/library" routerLinkActive="active">Library</a>
           <a routerLink="/marketplace" routerLinkActive="active">Marketplace</a>
           <a routerLink="/events" routerLinkActive="active">Events</a>
@@ -26,7 +26,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
       </div>
     </header>
 
-    <main [class]="isLibraryRoute ? 'library-page-frame' : 'container main-content'">
+    <main [class]="pageFrameClass">
       <router-outlet></router-outlet>
     </main>
   `,
@@ -76,6 +76,13 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
         padding: 0;
       }
 
+      .auth-page-frame {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+
       @media (max-width: 900px) {
         .bar {
           flex-direction: column;
@@ -90,6 +97,16 @@ export class AppComponent {
 
   get isLibraryRoute(): boolean {
     return this.router.url.startsWith('/library');
+  }
+
+  get isAuthRoute(): boolean {
+    return this.router.url.startsWith('/auth') || this.router.url.startsWith('/login') || this.router.url.startsWith('/register');
+  }
+
+  get pageFrameClass(): string {
+    if (this.isLibraryRoute) return 'library-page-frame';
+    if (this.isAuthRoute) return 'auth-page-frame';
+    return 'container main-content';
   }
 }
 

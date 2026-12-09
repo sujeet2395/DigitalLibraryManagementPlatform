@@ -2,7 +2,9 @@ import { Routes } from '@angular/router';
 
 import { HomePageComponent } from './pages/home/home-page.component';
 import { AuthPageComponent } from './pages/auth/auth-page.component';
-import { LibraryPageComponent } from './pages/library/library-page.component';
+import { LibraryCatalogPageComponent } from './pages/library/library-catalog-page.component';
+import { LibraryBookDetailPageComponent } from './pages/library/library-book-detail-page.component';
+import { LibraryBorrowingsPageComponent } from './pages/library/library-borrowings-page.component';
 import { MarketplacePageComponent } from './pages/marketplace/marketplace-page.component';
 import { EventsPageComponent } from './pages/events/events-page.component';
 import { ForumPageComponent } from './pages/forum/forum-page.component';
@@ -11,8 +13,12 @@ import { AdminPageComponent } from './pages/admin/admin-page.component';
 
 export const appRoutes: Routes = [
   { path: '', component: HomePageComponent },
-  { path: 'auth', component: AuthPageComponent },
-  { path: 'library', component: LibraryPageComponent },
+  { path: 'auth', redirectTo: '/login', pathMatch: 'full' },
+  { path: 'login', component: AuthPageComponent },
+  { path: 'register', component: AuthPageComponent },
+  { path: 'library', component: LibraryCatalogPageComponent },
+  { path: 'library/borrowings', component: LibraryBorrowingsPageComponent },
+  { path: 'library/:bookId', component: LibraryBookDetailPageComponent },
   { path: 'marketplace', component: MarketplacePageComponent },
   { path: 'events', component: EventsPageComponent },
   { path: 'forum', component: ForumPageComponent },

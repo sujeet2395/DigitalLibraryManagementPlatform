@@ -1,0 +1,164 @@
+<div class="library-shell" [class.navigation-expanded]="navigationExpanded">
+  <aside class="library-sidebar" aria-label="Library navigation">
+    <div class="sidebar-top">
+      <button class="nav-toggle" type="button" (click)="navigationExpanded = !navigationExpanded"
+        [attr.aria-expanded]="navigationExpanded" aria-label="Toggle navigation" title="Toggle navigation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+      <a class="repository-brand" routerLink="/library" aria-label="ScholarLink catalog">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none"><path d="M6 13.5 20 6l14 7.5H6Z" /><path d="M9 17v12m11-12v12m11-12v12M5 34h30" /></svg>
+        </span>
+        <span class="brand-copy"><strong>ScholarLink</strong><small>COMMUNITY LIBRARY</small></span>
+      </a>
+    </div>
+
+    <nav class="library-nav">
+      <a class="active" routerLink="/library" aria-current="page" title="Catalog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
+        <span class="nav-label">Catalog</span>
+      </a>
+      <a routerLink="/library/borrowings" title="My Borrowings" aria-label="My Borrowings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4Z" /><path d="M7 7h8M7 11h8M7 15h5" /></svg>
+        <span class="nav-label">My Borrowings</span>
+      </a>
+      <a href="#catalog" title="Collections" aria-label="Collections">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12v15H4zM8 3h12v15" /><path d="M7 9h6M7 12h6" /></svg>
+        <span class="nav-label">Collections</span>
+      </a>
+      <a routerLink="/library/borrowings" title="Lending History" aria-label="Lending History">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+        <span class="nav-label">Lending History</span>
+      </a>
+      <a href="#catalog" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.1.9-1.2 2.1-1.4-.5a7.7 7.7 0 0 1-1.7 1l-.2 1.5h-2.4l-.3-1.5a7.7 7.7 0 0 1-1.7-1l-1.4.5-1.2-2.1 1.2-.9a7.5 7.5 0 0 1 0-2l-1.2-.9 1.2-2.1 1.4.5a7.7 7.7 0 0 1 1.7-1l.3-1.5h2.4l.2 1.5a7.7 7.7 0 0 1 1.7 1l1.4-.5 1.2 2.1-1.1.9a7.5 7.5 0 0 1 0 2Z" /></svg>
+        <span class="nav-label">Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button class="request-access" type="button" title="Request access">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <span class="nav-label">Request Access</span>
+      </button>
+      <button class="logout-button" type="button" (click)="logout()" title="Sign out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M13 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" /></svg>
+        <span class="nav-label">Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="library-main">
+    <header class="catalog-header">
+      <div class="mobile-brand">ScholarLink <span>Library</span></div>
+      <label class="archive-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+        <input [(ngModel)]="searchTerm" (ngModelChange)="resetPage()" placeholder="Search books, authors, or subjects…" aria-label="Search books, authors, or subjects" />
+      </label>
+      <div class="header-actions">
+        <button class="icon-button notification-button" type="button" aria-label="Notifications" title="Notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+        </button>
+        <button class="profile-button" type="button" [attr.aria-label]="'Signed in as ' + userInitials" title="Account">{{ userInitials }}</button>
+      </div>
+    </header>
+
+    <main class="catalog-layout" id="catalog" [class.filters-expanded]="filtersExpanded">
+      <aside class="filter-panel" [class.expanded]="filtersExpanded" aria-label="Catalog filters">
+        <button class="filter-rail-toggle" type="button" (click)="filtersExpanded = !filtersExpanded"
+          [attr.aria-expanded]="filtersExpanded" [attr.aria-label]="filtersExpanded ? 'Collapse filters' : 'Expand filters'"
+          [title]="filtersExpanded ? 'Collapse filters' : 'Expand filters'">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.2 7.2v5.3l-3.6 1.8v-7.1L4 5Z" /></svg>
+          <span class="filter-label">Filters</span>
+          <span class="filter-count" *ngIf="activeFilterCount">{{ activeFilterCount }}</span>
+        </button>
+
+        <ng-container *ngIf="filtersExpanded">
+          <div class="filter-heading">
+            <h2>Filters <span class="filter-count" *ngIf="activeFilterCount">{{ activeFilterCount }}</span></h2>
+            <button class="clear-filters" type="button" (click)="clearFilters()" [disabled]="!activeFilterCount && !searchTerm">Clear all</button>
+          </div>
+          <fieldset *ngIf="categories.length">
+            <legend>Category</legend>
+            <label *ngFor="let category of categories" class="filter-option">
+              <input type="checkbox" [checked]="selectedCategories.has(category)" (change)="toggleCategory(category)" />
+              <span>{{ category }}</span>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Availability</legend>
+            <label class="filter-option"><input type="radio" name="availability" value="all" [(ngModel)]="availability" (change)="resetPage()" /><span>All formats</span></label>
+            <label class="filter-option"><input type="radio" name="availability" value="available" [(ngModel)]="availability" (change)="resetPage()" /><span>Available now</span></label>
+            <label class="filter-option"><input type="radio" name="availability" value="loan" [(ngModel)]="availability" (change)="resetPage()" /><span>On loan</span></label>
+            <label class="filter-option"><input type="radio" name="availability" value="digital" [(ngModel)]="availability" (change)="resetPage()" /><span>Digital access</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Author</legend>
+            <label class="author-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+              <input [(ngModel)]="authorTerm" (ngModelChange)="resetPage()" placeholder="Search authors" aria-label="Search authors" />
+            </label>
+          </fieldset>
+        </ng-container>
+      </aside>
+
+      <section class="catalog-content" aria-live="polite">
+        <div class="catalog-title-row">
+          <div>
+            <p class="eyebrow">YOUR COMMUNITY LIBRARY</p>
+            <h1>Find your next book</h1>
+            <p class="catalog-subtitle">Browse, borrow, and share books with your community.</p>
+          </div>
+          <div class="result-count"><strong>{{ filteredBooks.length }}</strong><span>{{ filteredBooks.length === 1 ? 'book' : 'books' }}</span></div>
+        </div>
+
+        <div class="catalog-notice" *ngIf="!auth.isLoggedIn()">
+          <span>Sign in to borrow, reserve, or access digital books.</span><a routerLink="/login">Sign in</a>
+        </div>
+        <div class="feedback error" *ngIf="errorMessage" role="alert">{{ errorMessage }} <button type="button" (click)="loadBooks()">Retry</button></div>
+
+        <div class="book-grid" *ngIf="loading" aria-label="Loading catalog">
+          <div class="book-card skeleton" *ngFor="let item of skeletons"><div class="skeleton-cover"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+        </div>
+
+        <div class="empty-state" *ngIf="!loading && !errorMessage && filteredBooks.length === 0">
+          <span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg></span>
+          <h2>No books found</h2><p>Try a different search or clear one of your filters.</p>
+          <button type="button" (click)="clearFilters()">Clear search and filters</button>
+        </div>
+
+        <div class="book-grid" *ngIf="!loading && !errorMessage && pagedBooks.length">
+          <article class="book-card" *ngFor="let book of pagedBooks">
+            <div class="cover-wrap">
+              <img *ngIf="book.coverImageUrl && !failedCoverIds.has(book.id); else coverFallback"
+                [src]="book.coverImageUrl" [alt]="book.title + ' cover'" (error)="markCoverFailed(book.id)" />
+              <ng-template #coverFallback>
+                <div class="cover-fallback" [ngClass]="availabilityClass(book)">
+                  <span class="cover-kicker">SCHOLARLINK LIBRARY</span><strong>{{ book.title }}</strong><span class="cover-author">{{ book.author }}</span>
+                  <span class="cover-rule"></span>
+                </div>
+              </ng-template>
+              <span class="availability" [ngClass]="availabilityClass(book)">{{ availabilityLabel(book) }}</span>
+            </div>
+            <div class="book-details">
+              <p class="book-category">{{ book.category }}</p>
+              <h2 [title]="book.title">{{ book.title }}</h2>
+              <p class="book-author" [title]="book.author">{{ book.author }}</p>
+              <p class="book-description">{{ book.description }}</p>
+              <a class="borrow-button" [routerLink]="['/library', book.id]">View details</a>
+            </div>
+          </article>
+        </div>
+
+        <nav class="pagination" *ngIf="filteredBooks.length > pageSize" aria-label="Catalog pages">
+          <span>Page {{ page }} of {{ totalPages }}</span>
+          <div>
+            <button type="button" [disabled]="page === 1" (click)="page = page - 1" aria-label="Previous page">‹</button>
+            <button type="button" [disabled]="page >= totalPages" (click)="page = page + 1" aria-label="Next page">›</button>
+          </div>
+        </nav>
+      </section>
+    </main>
+  </div>
+</div>
+

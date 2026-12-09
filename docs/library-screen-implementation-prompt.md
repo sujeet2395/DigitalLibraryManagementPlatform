@@ -2,7 +2,7 @@ Switch context to the LIBRARY module.
 
 Read:
 
-* `docs/AI-PROJECT-CONTEXT.md`
+* `docs/Digital Library Platform — AI/Codex Project Context.md`
 * existing Library screens/components
 * existing library API services
 * existing authentication/role permissions
