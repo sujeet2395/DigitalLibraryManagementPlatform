@@ -5,7 +5,7 @@ spring:
   application:
     name: digital-library-platform
   datasource:
-    url: jdbc:postgresql://localhost:5433/digital_library
+    url: jdbc:postgresql://localhost:5432/digital_library
     username: postgres
     password: Password_1
   jpa:

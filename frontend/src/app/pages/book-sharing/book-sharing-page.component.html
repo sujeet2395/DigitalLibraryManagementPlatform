@@ -1,0 +1,361 @@
+<section class="sharing">
+  <div class="masthead">
+    <a class="brand" routerLink="/library">ScholarLink</a>
+    <nav aria-label="Book Sharing">
+      <a routerLink="/book-sharing" routerLinkActive="active" ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }">Browse</a>
+      <a routerLink="/book-sharing/my-offers" routerLinkActive="active" ariaCurrentWhenActive="page">My Offers</a>
+      <a routerLink="/book-sharing/exchanges" routerLinkActive="active" ariaCurrentWhenActive="page">My Exchanges</a>
+      <a *ngIf="isAdmin" routerLink="/book-sharing/reports" routerLinkActive="active"
+        ariaCurrentWhenActive="page">Reports</a>
+    </nav>
+  </div>
+
+  <div class="workspace">
+    <header class="page-heading">
+      <div>
+        <p class="section-label">Book Sharing</p>
+        <h1>{{ heading }}</h1>
+        <p *ngIf="page === 'browse'">Find physical books offered by members of your pilot group.</p>
+      </div>
+      <a *ngIf="signedIn && (page === 'browse' || page === 'offers')" class="button primary"
+        routerLink="/book-sharing/new">Offer a book</a>
+    </header>
+    <p *ngIf="loading" role="status" class="message">Loading Book Sharing…</p>
+    <p *ngIf="error" role="alert" class="message error">{{ error }}</p>
+    <p *ngIf="notice" role="status" class="message">{{ notice }}</p>
+
+    <article class="panel" *ngIf="!signedIn">
+      <h2>Sign in to Book Sharing</h2>
+      <p>Pilot members can browse, offer books and arrange exchanges.</p>
+      <a class="button primary" routerLink="/login" [queryParams]="{ returnUrl: router.url }">Sign in</a>
+    </article>
+
+    <ng-container *ngIf="signedIn && !loading && hasAccess">
+      <div *ngIf="page === 'browse' || page === 'offers'" [class.catalog]="page === 'browse'">
+        <aside *ngIf="page === 'browse'" class="panel filters" aria-label="Filter shared books">
+          <h2>Filters</h2>
+          <label>Search <input type="search" [(ngModel)]="query" placeholder="Title, author or ISBN" /></label>
+          <label>Condition
+            <select [(ngModel)]="filterGrade">
+              <option value="">All conditions</option>
+              <option *ngFor="let grade of grades" [value]="grade.value">{{ grade.label }}</option>
+            </select>
+          </label>
+          <label>Pickup area <input type="search" [(ngModel)]="filterArea" placeholder="Campus or neighborhood" /></label>
+          <button class="secondary" type="button" (click)="query = ''; filterGrade = ''; filterArea = ''">Clear filters</button>
+        </aside>
+        <div>
+          <p *ngIf="!filteredOffers.length" class="panel">{{ page === 'browse' ?
+            'No available copies match your search.' : 'You have not offered any books yet.' }}</p>
+          <div class="offer-grid">
+            <article class="offer-card" *ngFor="let offer of filteredOffers">
+              <a [routerLink]="['/book-sharing/copies', offer.id]" class="art" [attr.aria-label]="'View ' + offer.title">
+                <app-shared-book-photo [offerId]="offer.id" [title]="offer.title" [hasPhoto]="offer.hasPhoto" />
+              </a>
+              <div class="offer-body">
+                <span class="status">{{ statusNames[offer.status] }}</span>
+                <h2><a [routerLink]="['/book-sharing/copies', offer.id]">{{ offer.title }}</a></h2>
+                <p>{{ offer.author }}</p>
+                <dl>
+                  <div><dt>Condition</dt><dd>{{ gradeLabel(offer.grade) }}</dd></div>
+                  <div><dt>Used value</dt><dd>{{ offer.declaredValue | currency:'USD' }}</dd></div>
+                  <div><dt>Pickup area</dt><dd>{{ offer.pickupArea }}</dd></div>
+                </dl>
+                <button class="secondary" *ngIf="page === 'offers' && offer.status === 'AVAILABLE'"
+                  type="button" [disabled]="pending" (click)="withdraw(offer)">Withdraw offer</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <form *ngIf="page === 'new'" #offerEditor="ngForm" class="form-flow" (ngSubmit)="publish()">
+        <section class="panel">
+          <h2>Book information</h2>
+          <div class="field-grid">
+            <label>Title <input name="title" [(ngModel)]="offerForm.title" required maxlength="160" /></label>
+            <label>Author <input name="author" [(ngModel)]="offerForm.author" required maxlength="120" /></label>
+            <label>Edition <input name="edition" [(ngModel)]="offerForm.edition" maxlength="80" /></label>
+            <label>ISBN <input name="isbn" [(ngModel)]="offerForm.isbn" maxlength="20" /></label>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Condition and pickup area</h2>
+          <div class="field-grid">
+            <label>Condition
+              <select name="grade" [(ngModel)]="offerForm.grade" required>
+                <option *ngFor="let grade of grades" [value]="grade.value">{{ grade.label }}</option>
+              </select>
+              <small *ngFor="let grade of grades"><ng-container *ngIf="grade.value === offerForm.grade">{{ grade.description }}</ng-container></small>
+            </label>
+            <label>Estimated used value (USD)
+              <input name="value" [(ngModel)]="offerForm.declaredValue" required type="number"
+                min="0" max="99999999.99" step="0.01" />
+            </label>
+          </div>
+          <label>Damage or notes <textarea name="damage" [(ngModel)]="offerForm.damageNotes" maxlength="1000"
+            rows="3" placeholder="Mention markings, tears or binding wear"></textarea></label>
+          <label>Pickup area <input name="area" [(ngModel)]="offerForm.pickupArea" required maxlength="80"
+            placeholder="Campus or neighborhood" />
+            <small>Save the exact public meeting place for your accepted exchange.</small>
+          </label>
+        </section>
+        <section class="panel">
+          <h2>Copy photo</h2>
+          <label>Photo (optional)
+            <input type="file" accept="image/jpeg,image/png" (change)="choosePhoto($event)" />
+            <small>JPEG or PNG up to 1 MB and 1600 pixels on each side.</small>
+          </label>
+        </section>
+        <div class="actions"><a class="button secondary" routerLink="/book-sharing/my-offers">Cancel</a>
+          <button type="submit" [disabled]="offerEditor.invalid || pending">Publish offer</button></div>
+      </form>
+
+      <ng-container *ngIf="page === 'copy' && copy as item">
+        <article class="panel copy-detail">
+          <app-shared-book-photo [offerId]="item.id" [title]="item.title" [hasPhoto]="item.hasPhoto" />
+          <div>
+            <span class="status">{{ statusNames[item.status] }}</span>
+            <h2>{{ item.title }}</h2>
+            <p>{{ item.author }}</p>
+            <ng-container *ngTemplateOutlet="copyFacts; context: { $implicit: item }"></ng-container>
+            <button *ngIf="item.mine && item.status === 'AVAILABLE'" class="secondary" type="button"
+              [disabled]="pending" (click)="withdraw(item)">Withdraw offer</button>
+          </div>
+        </article>
+        <section *ngIf="!item.mine" class="panel">
+          <h2>Propose an exchange</h2>
+          <ng-container *ngIf="availableCopies.length; else offerFirst">
+            <ng-container *ngTemplateOutlet="selectCopy"></ng-container>
+            <button type="button" [disabled]="!selectedCopy || pending" (click)="propose()">Send proposal</button>
+          </ng-container>
+          <ng-template #offerFirst><p>Offer a book of your own to propose a swap.</p>
+            <a class="button primary" routerLink="/book-sharing/new">Offer a book</a>
+          </ng-template>
+        </section>
+      </ng-container>
+
+      <section *ngIf="page === 'exchanges'" aria-label="Exchange history">
+        <p *ngIf="!exchanges.length" class="panel">You have no exchanges yet.</p>
+        <article *ngFor="let entry of exchanges" class="panel history-item">
+          <div>
+            <span class="status">{{ statusNames[entry.status] }}</span>
+            <h2>{{ entry.offeredTitle }} <span aria-label="for">↔</span> {{ entry.requestedTitle }}</h2>
+            <p>{{ entry.incoming ? 'Incoming' : 'Sent' }} · {{ entry.updatedAt | date:'mediumDate' }}</p>
+          </div>
+          <a class="button secondary" [routerLink]="['/book-sharing/exchanges', entry.id]">View exchange</a>
+        </article>
+      </section>
+
+      <ng-container *ngIf="page === 'exchange' && exchange as swap">
+        <section *ngIf="swap.status === 'COMPLETED'; else exchangeProgress" class="panel success">
+          <span class="success-mark" aria-hidden="true">✓</span>
+          <h2>Both members confirmed the handoff</h2>
+          <p>{{ swap.offeredCopy.title }} exchanged for {{ swap.requestedCopy.title }}.</p>
+          <a class="button primary" routerLink="/book-sharing/exchanges">Back to My Exchanges</a>
+        </section>
+        <ng-template #exchangeProgress>
+          <section class="panel summary">
+            <div>
+              <span class="status">{{ statusNames[swap.status] }}</span>
+              <h2 *ngIf="swap.status === 'PROPOSED'">Review the exchange</h2>
+              <h2 *ngIf="swap.myConfirmedAt && swap.status === 'SCHEDULED'">Waiting for the other member</h2>
+            <p *ngIf="swap.status === 'PROPOSED'">You {{ swap.myAcceptedAt ? 'accepted' : 'have not accepted' }}
+                · {{ swap.otherMemberName || 'Other member' }} {{ swap.otherAcceptedAt ? 'accepted' : 'has not accepted' }}</p>
+              <p *ngIf="swap.deadline">Respond by {{ swap.deadline | date:'medium' }}</p>
+              <p *ngIf="swap.problem">{{ statusNames[swap.problem] }} <span *ngIf="swap.problemNotes">· {{ swap.problemNotes }}</span></p>
+              <p *ngIf="swap.resolution">{{ swap.resolution }}</p>
+            </div>
+            <button type="button" class="secondary" [disabled]="pending" (click)="refresh()">Refresh</button>
+          </section>
+        </ng-template>
+
+        <ng-template #compareSection>
+        <section class="panel" aria-label="Compare copies">
+          <h2>Compare copies</h2>
+          <div class="compare-grid">
+            <ng-container *ngFor="let item of [swap.incoming ? swap.requestedCopy : swap.offeredCopy,
+              swap.incoming ? swap.offeredCopy : swap.requestedCopy]">
+              <ng-container *ngTemplateOutlet="comparisonCard; context: { $implicit: item, exchangeId: swap.id }"></ng-container>
+            </ng-container>
+          </div>
+          <ng-container *ngTemplateOutlet="comparisonNote; context: { $implicit: swap.comparison }"></ng-container>
+          <div *ngIf="swap.status === 'PROPOSED'" class="actions">
+            <button *ngIf="can('cancel')" class="secondary" [disabled]="pending" type="button" (click)="act('cancel')">
+              {{ swap.myAcceptedAt ? 'Withdraw proposal' : 'Decline proposal' }}</button>
+            <button *ngIf="can('counter')" class="secondary" [disabled]="pending" type="button"
+              (click)="openEditor('counter')">Counter with another copy</button>
+            <button *ngIf="can('accept')" [disabled]="pending" type="button"
+              (click)="act('accept', { termsVersion: swap.termsVersion })">Accept exchange</button>
+          </div>
+          <section *ngIf="editor === 'counter'" class="editor">
+            <h3>Choose a replacement copy</h3>
+            <p *ngIf="!availableCopies.length">You have no other available copies.</p>
+            <ng-container *ngIf="availableCopies.length" [ngTemplateOutlet]="selectCopy"></ng-container>
+            <div class="actions">
+              <button class="secondary" type="button" (click)="openEditor('')">Back</button>
+              <button [disabled]="!selectedCopy || pending" type="button"
+                (click)="act('counter', { termsVersion: swap.termsVersion, replacementCopyId: selectedId })">Send counteroffer</button>
+            </div>
+          </section>
+        </section>
+        </ng-template>
+        <ng-container *ngIf="swap.status === 'PROPOSED'" [ngTemplateOutlet]="compareSection"></ng-container>
+
+        <section class="panel" *ngIf="swap.status === 'AGREED' || swap.status === 'SCHEDULED'">
+          <h2>{{ swap.status === 'AGREED' ? 'Coordinate pickup' : 'Pickup details' }}</h2>
+          <ng-container *ngIf="swap.pickup as pickup; else noPickup">
+            <dl class="pickup">
+              <div><dt>Public meeting place</dt><dd>{{ pickup.place }}</dd></div>
+              <div><dt>Date and time</dt><dd>{{ pickupTime(pickup) }}</dd></div>
+              <div *ngIf="swap.otherMemberName"><dt>Meeting with</dt><dd>{{ swap.otherMemberName }}</dd></div>
+            </dl>
+            <p *ngIf="swap.status === 'AGREED'">{{ pickup.proposedByMe ? 'Waiting for the other member to approve.'
+              : 'Review the proposed pickup details.' }}</p>
+          </ng-container>
+          <ng-template #noPickup><p>Suggest a public place and time. Only the two members can see these details.</p></ng-template>
+          <p *ngIf="swap.status === 'SCHEDULED' && !swap.myConfirmedAt && !can('confirm')">
+            Confirm receipt after the scheduled pickup time.</p>
+          <p *ngIf="swap.status === 'SCHEDULED' && swap.otherConfirmedAt && !swap.myConfirmedAt">
+            The other member has confirmed receipt.</p>
+          <div class="actions">
+            <button *ngIf="can('cancel')" class="secondary" type="button" [disabled]="pending"
+              (click)="cancelDialog.showModal()">Cancel exchange</button>
+            <button *ngIf="can('report')" class="secondary" type="button" [disabled]="pending"
+              (click)="openEditor('report')">Report a problem</button>
+            <button *ngIf="can('proposePickup')" [class.secondary]="swap.pickup" type="button" [disabled]="pending"
+              (click)="openEditor('pickup')">{{ swap.pickup ? 'Suggest a change' : 'Suggest pickup' }}</button>
+            <button *ngIf="can('approvePickup')" type="button" [disabled]="pending"
+              (click)="act('approve-pickup', { pickupVersion: swap.pickupVersion })">Approve pickup</button>
+            <button *ngIf="can('confirm')" type="button" [disabled]="pending" (click)="confirmDialog.showModal()">Confirm handoff</button>
+          </div>
+          <form *ngIf="editor === 'pickup'" #pickupForm="ngForm" class="editor" (ngSubmit)="savePickup()">
+            <h3>Suggest a public pickup</h3>
+            <label>Public meeting place <input name="place" [(ngModel)]="place" required maxlength="180"
+              placeholder="For example, the library lobby" /></label>
+            <label>Pickup time ({{ localZone }}) <input name="at" type="datetime-local" [(ngModel)]="localDate" required /></label>
+            <div class="actions">
+              <button type="button" class="secondary" (click)="openEditor('')">Back</button>
+              <button type="submit" [disabled]="pickupForm.invalid || pending">Send pickup proposal</button>
+            </div>
+          </form>
+          <form *ngIf="editor === 'report'" class="editor" (ngSubmit)="act('report', { problem: problem, notes: notes })">
+            <h3>Report a problem</h3>
+            <label>Problem
+              <select name="problem" [(ngModel)]="problem">
+                <option value="CONDITION_MISMATCH">Condition mismatch</option>
+                <option *ngIf="noShowAvailable" value="NO_SHOW">No-show</option>
+                <option value="OTHER">Other problem</option>
+              </select>
+            </label>
+            <label>Details <textarea name="notes" [(ngModel)]="notes" rows="3" maxlength="1000"></textarea></label>
+            <div class="actions">
+              <button type="button" class="secondary" (click)="openEditor('')">Back</button>
+              <button type="submit" [disabled]="pending">Submit report</button>
+            </div>
+          </form>
+        </section>
+
+        <details *ngIf="swap.status !== 'PROPOSED'" class="panel terms">
+          <summary>{{ swap.myAcceptedAt && swap.otherAcceptedAt ? 'View the agreed copies' : 'View the proposed copies' }}</summary>
+          <ng-container *ngTemplateOutlet="compareSection"></ng-container>
+        </details>
+
+        <dialog #confirmDialog aria-labelledby="confirm-title">
+          <h2 id="confirm-title">Confirm handoff</h2>
+          <p>Confirm that you received the agreed copy. The exchange completes once both members confirm.</p>
+          <div class="dialog-copy">
+            <strong>{{ swap.incoming ? swap.offeredCopy.title : swap.requestedCopy.title }}</strong>
+            <span *ngIf="swap.pickup">{{ swap.pickup.place }} · {{ pickupTime(swap.pickup) }}</span>
+          </div>
+          <form method="dialog" class="actions">
+            <button class="secondary" autofocus>Go back</button>
+            <button type="submit" (click)="act('confirm', { pickupVersion: swap.pickupVersion })">Confirm receipt</button>
+          </form>
+        </dialog>
+        <dialog #cancelDialog aria-labelledby="cancel-title">
+          <h2 id="cancel-title">Cancel this exchange?</h2>
+          <p>Both copies will become available again.</p>
+          <form method="dialog" class="actions">
+            <button class="secondary" autofocus>Keep exchange</button>
+            <button type="submit" (click)="act('cancel')">Cancel exchange</button>
+          </form>
+        </dialog>
+      </ng-container>
+
+      <section *ngIf="page === 'reports'" aria-label="Exchange review queue">
+        <p *ngIf="!reports.length" class="panel">There are no reports awaiting review.</p>
+        <article *ngFor="let report of reports" class="panel">
+          <span class="status">{{ statusNames[report.problem] }}</span>
+          <h2>{{ report.offeredTitle }} ↔ {{ report.requestedTitle }}</h2>
+          <p>{{ report.hasConfirmation ? 'One member confirmed receipt.' : 'Neither member confirmed receipt.' }}</p>
+          <p *ngIf="report.notes">{{ report.notes }}</p>
+          <button *ngIf="reportId !== report.id" class="secondary" type="button"
+            (click)="reportId = report.id; reason = ''; reportOutcome = 'release'">Review report</button>
+          <form *ngIf="reportId === report.id" #review="ngForm" class="editor" (ngSubmit)="resolve()">
+            <label>Outcome
+              <select name="outcome" [(ngModel)]="reportOutcome">
+                <option value="release">Close and release both copies</option>
+                <option value="exchanged">Record exchange and close both offers</option>
+              </select>
+            </label>
+            <label>Reason <textarea name="reason" required maxlength="1000" [(ngModel)]="reason" rows="3"></textarea></label>
+            <div class="actions">
+              <button type="button" class="secondary" (click)="reportId = ''">Back</button>
+              <button type="submit" [disabled]="review.invalid || pending">Record resolution</button>
+            </div>
+          </form>
+        </article>
+      </section>
+    </ng-container>
+  </div>
+</section>
+
+<ng-template #copyFacts let-item>
+  <dl>
+    <div><dt>Condition</dt><dd>{{ gradeLabel(item.grade) }}</dd></div>
+    <div><dt>Used value</dt><dd>{{ item.declaredValue | currency:'USD' }}</dd></div>
+    <div><dt>Pickup area</dt><dd>{{ item.pickupArea }}</dd></div>
+    <div *ngIf="item.edition"><dt>Edition</dt><dd>{{ item.edition }}</dd></div>
+    <div *ngIf="item.isbn"><dt>ISBN</dt><dd>{{ item.isbn }}</dd></div>
+    <div><dt>Damage or notes</dt><dd>{{ item.damageNotes || 'None reported' }}</dd></div>
+  </dl>
+</ng-template>
+
+<ng-template #comparisonCard let-item let-exchangeId="exchangeId">
+  <article class="comparison-card">
+    <app-shared-book-photo [offerId]="item.id" [title]="item.title" [hasPhoto]="item.hasPhoto" [exchangeId]="exchangeId" />
+    <div>
+      <p class="ownership">{{ item.mine ? 'Your copy' : 'Other member’s copy' }}</p>
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.author }}</p>
+      <ng-container *ngTemplateOutlet="copyFacts; context: { $implicit: item }"></ng-container>
+    </div>
+  </article>
+</ng-template>
+
+<ng-template #comparisonNote let-comparison>
+  <div class="message compare-note" [class.warning]="comparison.valueWarning || comparison.gradeWarning">
+    <strong>Estimated value difference {{ comparison.difference | currency:'USD' }}</strong>
+    <p *ngIf="comparison.valueWarning">The difference is above {{ comparison.valueWarningPercent }}% of the higher value.</p>
+    <p *ngIf="comparison.gradeWarning">The copies differ by more than one condition grade.</p>
+    <p *ngIf="comparison.valueWarning || comparison.gradeWarning">Review the differences before accepting.</p>
+  </div>
+</ng-template>
+
+<ng-template #selectCopy>
+  <label>Your copy
+    <select [(ngModel)]="selectedId">
+      <option value="">Select an available copy</option>
+      <option *ngFor="let item of availableCopies" [value]="item.id">{{ item.title }} · {{ gradeLabel(item.grade) }}</option>
+    </select>
+  </label>
+  <div class="compare-grid" *ngIf="selectedCopy && counterpartyCopy">
+    <ng-container *ngTemplateOutlet="comparisonCard; context: { $implicit: selectedCopy }"></ng-container>
+    <ng-container *ngTemplateOutlet="comparisonCard; context: { $implicit: counterpartyCopy, exchangeId: exchange?.id }"></ng-container>
+  </div>
+  <ng-container *ngIf="proposedComparison as comparison">
+    <ng-container *ngTemplateOutlet="comparisonNote; context: { $implicit: comparison }"></ng-container>
+  </ng-container>
+</ng-template>

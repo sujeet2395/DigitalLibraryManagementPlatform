@@ -99,7 +99,6 @@ const provisionedUsers: TestUser[] = [
 ];
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/memberships', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/library/books', (route) => route.fulfill({ json: [] }));
 });
 
@@ -124,19 +123,39 @@ for (const user of publicUsers) {
       });
     });
 
-    await page.goto('/auth');
-
-    const registrationPanel = page.locator('article').filter({
-      has: page.getByRole('heading', { name: 'Register User' })
-    });
-    await registrationPanel.getByPlaceholder('Full name').fill(user.fullName);
-    await registrationPanel.getByPlaceholder('Email').fill(user.email);
-    await registrationPanel.getByPlaceholder('Password').fill(user.password);
-    await registrationPanel.locator('select').first().selectOption(user.role);
-    await registrationPanel.getByRole('button', { name: 'Register' }).click();
-    await expect(registrationPanel.locator('p.small')).toContainText('User registered');
+    const fromBookSharing = user.role === 'STUDENT';
+    if (fromBookSharing) {
+      await page.route('**/api/book-sharing/offers', (route) => route.fulfill({ json: [] }));
+      await page.goto('/book-sharing');
+      await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+    } else {
+      await page.goto('/auth');
+      await expect(page).toHaveURL(/\/login$/);
+    }
+    await page.getByRole('link', { name: 'Register', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await page.getByLabel('Full Name').fill(user.fullName);
+    await page.getByLabel('Email Address').fill(user.email);
+    await page.getByLabel('Password', { exact: true }).fill(user.password);
+    await page.getByLabel('Your Role').selectOption(user.role);
+    const createAccount = page.getByRole('button', { name: 'Create Account' });
+    if (fromBookSharing) {
+      await createAccount.click();
+      await expect(page.getByText('Please accept the terms to create an account.')).toBeVisible();
+    }
+    await page.getByRole('checkbox', { name: 'I agree to' }).check();
+    await createAccount.click();
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    await expect(page.getByRole('status')).toHaveText('Your account is ready. Sign in to continue.');
+    await expect(page.getByLabel('Email Address')).toHaveValue(user.email);
 
     await loginWithUser(page, user);
+    if (fromBookSharing) {
+      await expect(page).toHaveURL(/\/book-sharing$/);
+      await expect(page.getByRole('heading', { name: 'Browse shared books' })).toBeVisible();
+    } else {
+      await expectLibraryCatalog(page);
+    }
     await expectAuthenticatedAs(page, user);
   });
 }
@@ -147,6 +166,7 @@ for (const user of provisionedUsers) {
     await page.goto('/auth');
 
     await loginWithUser(page, user);
+    await expectLibraryCatalog(page);
     await expectAuthenticatedAs(page, user);
   });
 }
@@ -160,17 +180,52 @@ test('shows an error when credentials are rejected', async ({ page }) => {
     })
   );
 
-  await page.goto('/auth');
+  await page.goto('/login');
 
-  const loginPanel = page.locator('article').filter({
-    has: page.getByRole('heading', { name: 'Login' })
+  await loginWithUser(page, { ...publicUsers[0], password: 'incorrect-password' });
+
+  await expect(page.getByRole('alert')).toHaveText('Invalid credentials');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => localStorage.getItem('access_token'))).toBeNull();
+});
+
+test('signing out clears cached credentials and user details', async ({ page }) => {
+  await page.addInitScript((user) => {
+    localStorage.setItem('access_token', 'stale-local-token');
+    localStorage.setItem('authenticated_user', JSON.stringify({
+      userId: user.userId,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role
+    }));
+    sessionStorage.setItem('access_token', 'stale-session-token');
+    sessionStorage.setItem('authenticated_user', JSON.stringify({
+      userId: user.userId,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role
+    }));
+  }, publicUsers[0]);
+
+  await page.goto('/library');
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Sign in to your account' })).toBeVisible();
+
+  const remainingCredentials = await page.evaluate(() => ({
+    localToken: localStorage.getItem('access_token'),
+    localUser: localStorage.getItem('authenticated_user'),
+    sessionToken: sessionStorage.getItem('access_token'),
+    sessionUser: sessionStorage.getItem('authenticated_user')
+  }));
+  expect(remainingCredentials).toEqual({
+    localToken: null,
+    localUser: null,
+    sessionToken: null,
+    sessionUser: null
   });
-  await loginPanel.getByPlaceholder('Email').fill(publicUsers[0].email);
-  await loginPanel.getByPlaceholder('Password').fill('incorrect-password');
-  await loginPanel.getByRole('button', { name: 'Login' }).click();
-
-  await expect(page.getByText('Invalid credentials')).toBeVisible();
-  await expect(page).toHaveURL(/\/auth$/);
 });
 
 async function mockSuccessfulLogin(page: Page, user: TestUser): Promise<void> {
@@ -192,17 +247,17 @@ async function mockSuccessfulLogin(page: Page, user: TestUser): Promise<void> {
 }
 
 async function loginWithUser(page: Page, user: TestUser): Promise<void> {
-  const loginPanel = page.locator('article').filter({
-    has: page.getByRole('heading', { name: 'Login' })
-  });
-  await loginPanel.getByPlaceholder('Email').fill(user.email);
-  await loginPanel.getByPlaceholder('Password').fill(user.password);
-  await loginPanel.getByRole('button', { name: 'Login' }).click();
+  await page.getByLabel('Email Address').fill(user.email);
+  await page.getByLabel('Password', { exact: true }).fill(user.password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+}
+
+async function expectLibraryCatalog(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/library$/);
+  await expect(page.getByRole('heading', { name: 'Find your next book' })).toBeVisible();
 }
 
 async function expectAuthenticatedAs(page: Page, user: TestUser): Promise<void> {
-  await expect(page).toHaveURL(/\/library$/);
-  await expect(page.getByRole('heading', { name: 'Library Catalog' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('access_token')))
     .toBe(user.accessToken);
   await expect.poll(() =>

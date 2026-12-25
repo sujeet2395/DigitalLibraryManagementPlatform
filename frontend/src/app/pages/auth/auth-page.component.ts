@@ -2,8 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgForm } from '@angular/forms';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -27,9 +27,10 @@ interface AuthResponse {
   styleUrls: ['./auth-page.component.css']
 })
 export class AuthPageComponent {
-  mode: AuthMode = 'login';
+  readonly mode: AuthMode;
   login = { email: '', password: '' };
   register = { fullName: '', email: '', password: '', role: '' as PublicRole | '' };
+  registerTermsAccepted = false;
   showLoginPassword = false;
   showRegisterPassword = false;
   submitting = false;
@@ -41,13 +42,15 @@ export class AuthPageComponent {
     readonly auth: AuthService,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
-    destroyRef: DestroyRef
+    private readonly destroyRef: DestroyRef
   ) {
-    this.updateMode();
-    this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd), takeUntilDestroyed(destroyRef))
-      .subscribe(() => this.updateMode());
-
+    this.mode = this.route.snapshot.routeConfig?.path === 'register' ? 'register' : 'login';
+    const navigation = this.router.getCurrentNavigation();
+    const state = navigation ? navigation.extras.state : window.history.state;
+    if (this.mode === 'login' && state?.['registrationSuccess']) {
+      this.successMessage = 'Your account is ready. Sign in to continue.';
+      this.login.email = state['email'] ?? '';
+    }
   }
 
   submitLogin(form: NgForm): void {
@@ -60,7 +63,10 @@ export class AuthPageComponent {
     this.successMessage = '';
     this.submitting = true;
 
-    this.api.post<AuthResponse>('/auth/login', this.login).subscribe({
+    this.api.post<AuthResponse>('/auth/login', this.login).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.submitting = false)
+    ).subscribe({
       next: (result) => {
         this.auth.setToken(result.accessToken, {
           userId: result.userId,
@@ -68,15 +74,10 @@ export class AuthPageComponent {
           email: result.email,
           role: result.role
         });
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        const safeReturnUrl = returnUrl?.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.includes('\\')
-          ? returnUrl
-          : '/library';
-        this.router.navigateByUrl(safeReturnUrl);
+        void this.router.navigateByUrl(this.returnUrl ?? '/library');
       },
       error: (error) => {
         this.errorMessage = this.readError(error, 'We could not sign you in. Check your details and try again.');
-        this.submitting = false;
       }
     });
   }
@@ -97,10 +98,13 @@ export class AuthPageComponent {
       password: this.register.password,
       role: this.register.role,
       membershipPlanId: null
-    }).subscribe({
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.submitting = false)
+    ).subscribe({
       next: () => {
-        this.submitting = false;
-        this.router.navigate(['/login'], {
+        void this.router.navigate(['/login'], {
+          queryParams: this.authQueryParams,
           state: {
             registrationSuccess: true,
             email: this.register.email.trim()
@@ -109,7 +113,6 @@ export class AuthPageComponent {
       },
       error: (error) => {
         this.errorMessage = this.readError(error, 'We could not create your account. Please try again.');
-        this.submitting = false;
       }
     });
   }
@@ -119,20 +122,14 @@ export class AuthPageComponent {
     void this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
-  private updateMode(): void {
-    this.mode = this.router.url.startsWith('/register') ? 'register' : 'login';
-    this.errorMessage = '';
-    this.restoreRegistrationMessage();
+  private get returnUrl(): string | null {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl');
+    return url?.startsWith('/') && !url.startsWith('//') && !url.includes('\\') ? url : null;
   }
 
-  private restoreRegistrationMessage(): void {
-    const navigationState = this.router.getCurrentNavigation()?.extras.state ?? window.history.state;
-    if (this.mode === 'login' && navigationState?.['registrationSuccess']) {
-      this.successMessage = 'Your account is ready. Sign in to continue.';
-      this.login.email = navigationState['email'] ?? '';
-    } else {
-      this.successMessage = '';
-    }
+  get authQueryParams(): { returnUrl: string } | null {
+    const returnUrl = this.returnUrl;
+    return returnUrl ? { returnUrl } : null;
   }
 
   get signedInName(): string {

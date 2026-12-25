@@ -15,6 +15,7 @@ import { EventsPageComponent } from './pages/events/events-page.component';
 import { ForumPageComponent } from './pages/forum/forum-page.component';
 import { AnalyticsPageComponent } from './pages/analytics/analytics-page.component';
 import { AdminPageComponent } from './pages/admin/admin-page.component';
+import { BookSharingPageComponent } from './pages/book-sharing/book-sharing-page.component';
 
 export const appRoutes: Routes = [
   { path: '', component: HomePageComponent },
@@ -24,6 +25,13 @@ export const appRoutes: Routes = [
   { path: 'library', component: LibraryCatalogPageComponent },
   { path: 'library/borrowings', component: LibraryBorrowingsPageComponent },
   { path: 'library/:bookId', component: LibraryBookDetailPageComponent },
+  { path: 'book-sharing', component: BookSharingPageComponent, data: { page: 'browse' } },
+  { path: 'book-sharing/my-offers', component: BookSharingPageComponent, data: { page: 'offers' } },
+  { path: 'book-sharing/new', component: BookSharingPageComponent, data: { page: 'new' } },
+  { path: 'book-sharing/copies/:id', component: BookSharingPageComponent, data: { page: 'copy' } },
+  { path: 'book-sharing/exchanges', component: BookSharingPageComponent, data: { page: 'exchanges' } },
+  { path: 'book-sharing/exchanges/:id', component: BookSharingPageComponent, data: { page: 'exchange' } },
+  { path: 'book-sharing/reports', component: BookSharingPageComponent, data: { page: 'reports' } },
   { path: 'marketplace/listings/new', component: CreateListingPageComponent },
   { path: 'marketplace/orders/:orderId/confirmation', component: MarketplaceOrderConfirmationPageComponent },
   { path: 'marketplace/orders', component: MarketplaceOrdersPageComponent },

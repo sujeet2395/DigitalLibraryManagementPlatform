@@ -7,7 +7,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <header class="site-header" *ngIf="!isLibraryRoute && !isAuthRoute">
+    <header class="site-header" *ngIf="!isLibraryRoute && !isAuthRoute && !isBookSharingRoute">
       <div class="container bar">
         <div>
           <h1>Digital Library Marketplace</h1>
@@ -17,6 +17,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
           <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
           <a routerLink="/login" routerLinkActive="active">Sign in</a>
           <a routerLink="/library" routerLinkActive="active">Library</a>
+          <a routerLink="/book-sharing" routerLinkActive="active">Book Sharing</a>
           <a routerLink="/marketplace" routerLinkActive="active">Marketplace</a>
           <a routerLink="/events" routerLinkActive="active">Events</a>
           <a routerLink="/forum" routerLinkActive="active">Forum</a>
@@ -83,6 +84,12 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
         padding: 0;
       }
 
+      .sharing-page-frame {
+        min-height: 100vh;
+        background: #f8f9fa;
+        padding: clamp(0rem, 2vw, 1rem);
+      }
+
       @media (max-width: 900px) {
         .bar {
           flex-direction: column;
@@ -103,9 +110,14 @@ export class AppComponent {
     return this.router.url.startsWith('/auth') || this.router.url.startsWith('/login') || this.router.url.startsWith('/register');
   }
 
+  get isBookSharingRoute(): boolean {
+    return this.router.url.startsWith('/book-sharing');
+  }
+
   get pageFrameClass(): string {
     if (this.isLibraryRoute) return 'library-page-frame';
     if (this.isAuthRoute) return 'auth-page-frame';
+    if (this.isBookSharingRoute) return 'sharing-page-frame';
     return 'container main-content';
   }
 }

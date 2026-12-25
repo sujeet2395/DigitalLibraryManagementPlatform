@@ -63,7 +63,7 @@
         <span>Sign in with Institutional ID</span><span class="coming-soon">Coming soon</span>
       </button>
 
-      <p class="auth-switch">Don't have an account? <a routerLink="/register">Register</a></p>
+      <p class="auth-switch">Don't have an account? <a routerLink="/register" [queryParams]="authQueryParams">Register</a></p>
       <div class="signed-in-note" *ngIf="auth.isLoggedIn()">
         <span>Currently signed in as {{ signedInName }}</span>
         <button type="button" class="text-button" (click)="logout()">Sign out</button>
@@ -187,7 +187,7 @@
             <button class="secondary-button" type="button" disabled title="Institutional single sign-on is not available yet">Institutional SSO <span class="coming-soon">Coming soon</span></button>
           </div>
 
-          <p class="auth-switch register-switch">Already have an account? <a routerLink="/login">Log in</a></p>
+          <p class="auth-switch register-switch">Already have an account? <a routerLink="/login" [queryParams]="authQueryParams">Log in</a></p>
         </div>
       </div>
     </section>

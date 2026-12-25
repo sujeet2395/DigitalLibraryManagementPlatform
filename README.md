@@ -66,6 +66,17 @@ Admin APIs:
 Angular Admin UI route:
 - `http://localhost:4200/admin`
 
+### Book Sharing pilot
+
+Set `BOOK_SHARING_MEMBER_IDS` to a comma-separated list of staff-approved account UUIDs in
+the backend environment. For Compose, supply it through the invoking shell or a local
+environment file. Administrators can find account IDs through `/api/admin/users`. An
+empty list leaves the pilot closed to members.
+
+Members start at `/book-sharing` to list physical copies, accept swap terms and
+coordinate a public pickup. Both members confirm receipt after the agreed time.
+Administrators review unresolved handoffs at `/book-sharing/reports`.
+
 ### Step 5: Monitoring and Analytics
 Included:
 - Spring Boot Actuator (`/actuator/health`, `/actuator/metrics`)

@@ -52,6 +52,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/digital_library
       SPRING_DATASOURCE_USERNAME: postgres
+      BOOK_SHARING_MEMBER_IDS: "${BOOK_SHARING_MEMBER_IDS:-}"
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
