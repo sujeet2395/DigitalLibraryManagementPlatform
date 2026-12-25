@@ -36,6 +36,9 @@ for (const layout of [
         const url = new URL(route.request().url());
         const path = url.pathname.replace('/api/book-sharing/', '');
         const mine = (offer: typeof first) => ({ ...offer, mine: offer.owner === member });
+        if (path === 'matching-rules') {
+          return route.fulfill({ json: { enabled: true, valueWarningPercent: 20, maximumGradeDistance: 1 } });
+        }
         const summary = {
           id: 'swap-1', offeredTitle: first.title, requestedTitle: second.title, status,
           incoming: member === 'bob', updatedAt: timestamp

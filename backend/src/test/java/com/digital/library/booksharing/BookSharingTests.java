@@ -32,6 +32,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -63,6 +64,7 @@ class BookSharingTests {
     @Autowired BookExchangeRepository exchanges;
     @Autowired BookOfferRepository offers;
     @Autowired OfferPhotoRepository photos;
+    @Autowired BookSharingPolicyService policies;
     @Autowired AuthTokenService tokens;
     @Autowired WebApplicationContext context;
     @Autowired FilterChainProxy security;
@@ -75,12 +77,28 @@ class BookSharingTests {
 
     private final List<UUID> offerIds = new ArrayList<>();
     private final List<UUID> exchangeIds = new ArrayList<>();
+    private boolean originalPolicyEnabled;
+    private int originalValueWarningPercent;
+    private int originalMaximumGradeDistance;
+    private List<UUID> originalMemberIds;
+
+    @BeforeEach
+    void preparePilotPolicy() {
+        BookSharingPolicy original = policies.current();
+        originalPolicyEnabled = original.enabled;
+        originalValueWarningPercent = original.valueWarningPercent;
+        originalMaximumGradeDistance = original.maximumGradeDistance;
+        originalMemberIds = List.copyOf(original.memberIds);
+        policies.update(true, 20, 1, List.of(ALICE, BOB, CASEY));
+    }
 
     @AfterEach
     void removeFixtures() {
         exchanges.deleteAllById(exchangeIds);
         photos.deleteAllById(offerIds);
         offers.deleteAllById(offerIds);
+        policies.update(originalPolicyEnabled, originalValueWarningPercent, originalMaximumGradeDistance,
+                originalMemberIds);
     }
 
     @Test
@@ -183,6 +201,67 @@ class BookSharingTests {
     }
 
     @Test
+    void persistedMatchingThresholdsChangeExchangeWarnings() {
+        BookSharingPolicy before = policies.current();
+        boolean enabled = before.enabled;
+        int valuePercent = before.valueWarningPercent;
+        int gradeDistance = before.maximumGradeDistance;
+        List<UUID> memberIds = List.copyOf(before.memberIds);
+        try {
+            policies.update(true, 5, 0, List.of(ALICE, BOB, CASEY));
+            policies.initialize();
+            assertEquals(3, policies.memberIds().size());
+            assertTrue(policies.memberIds().containsAll(List.of(ALICE, BOB, CASEY)));
+            assertEquals(5, policies.current().valueWarningPercent);
+            OfferView own = offer(ALICE, "Algorithms", "20.00", BookOffer.Grade.GOOD, null);
+            OfferView other = offer(BOB, "Design", "18.00", BookOffer.Grade.VERY_GOOD, null);
+            ExchangeView proposal = proposal(ALICE, own, other);
+
+            assertEquals(5, proposal.comparison().valueWarningPercent());
+            assertTrue(proposal.comparison().valueWarning());
+            assertTrue(proposal.comparison().gradeWarning());
+            assertEquals(5, sharing.matchingRules(ALICE).valueWarningPercent());
+            assertEquals(0, sharing.matchingRules(ALICE).maximumGradeDistance());
+        } finally {
+            policies.update(enabled, valuePercent, gradeDistance, memberIds);
+        }
+    }
+
+    @Test
+    void adminSettingsAreRestrictedValidatedAndPersisted() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
+        String path = "/api/book-sharing/admin/settings";
+        BookSharingPolicy before = policies.current();
+        boolean enabled = before.enabled;
+        int valuePercent = before.valueWarningPercent;
+        int gradeDistance = before.maximumGradeDistance;
+        List<UUID> memberIds = List.copyOf(before.memberIds);
+        try {
+            mvc.perform(get(path).header("Authorization", token(STAFF)))
+                    .andExpect(status().isForbidden());
+            mvc.perform(get(path).header("Authorization", token(STAFF, UserRole.ADMIN)))
+                    .andExpect(status().isOk());
+            mvc.perform(put(path).header("Authorization", token(STAFF, UserRole.ADMIN))
+                            .contentType("application/json")
+                            .content("{\"enabled\":false,\"valueWarningPercent\":101,\"maximumGradeDistance\":1,\"memberIds\":[]}"))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(put(path).header("Authorization", token(STAFF, UserRole.ADMIN))
+                            .contentType("application/json")
+                            .content("{\"enabled\":false,\"valueWarningPercent\":5,\"maximumGradeDistance\":0,\"memberIds\":[]}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.enabled").value(false))
+                    .andExpect(jsonPath("$.valueWarningPercent").value(5))
+                    .andExpect(jsonPath("$.maximumGradeDistance").value(0));
+            mvc.perform(get(path).header("Authorization", token(STAFF, UserRole.ADMIN)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.enabled").value(false))
+                    .andExpect(jsonPath("$.members").isEmpty());
+        } finally {
+            policies.update(enabled, valuePercent, gradeDistance, memberIds);
+        }
+    }
+
+    @Test
     void httpUsesSessionIdentityAndProtectsPersistentPhotos() throws Exception {
         var mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
         String path = "/api/book-sharing/offers";
@@ -224,6 +303,7 @@ class BookSharingTests {
         book.setCategory("Testing");
         book.setDescription("Borrow and return regression fixture");
         book.setInventoryCount(1);
+        book.setDigitalAvailable(false);
         book = books.save(book);
         var borrow = libraryApi.borrow(new BorrowRequest(ALICE, book.getId(), false));
         assertEquals("BORROWED", borrow.data().get("status"));
@@ -243,6 +323,10 @@ class BookSharingTests {
     }
 
     private String token(UUID id) {
+        return token(id, UserRole.STUDENT);
+    }
+
+    private String token(UUID id, UserRole role) {
         var user = new AppUser() {
             @Override
             public UUID getId() {
@@ -250,7 +334,7 @@ class BookSharingTests {
             }
         };
         user.setEmail("fixture@example.test");
-        user.setRole(UserRole.STUDENT);
+        user.setRole(role);
         return "Bearer " + tokens.generateToken(user);
     }
 

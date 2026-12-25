@@ -1,15 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { ApiService } from '../../core/api.service';
 
 @Component({
   standalone: true,
   selector: 'app-admin-page',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <section class="card">
       <h2 class="section-title">Admin Control Panel</h2>
+      <p><a routerLink="/admin/book-sharing">Manage Book Sharing pilot and matching rules</a></p>
       <div class="grid grid-2">
         <article class="card" *ngFor="let metric of overviewEntries">
           <h3>{{ metric.key }}</h3>

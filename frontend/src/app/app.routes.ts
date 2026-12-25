@@ -16,6 +16,7 @@ import { ForumPageComponent } from './pages/forum/forum-page.component';
 import { AnalyticsPageComponent } from './pages/analytics/analytics-page.component';
 import { AdminPageComponent } from './pages/admin/admin-page.component';
 import { BookSharingPageComponent } from './pages/book-sharing/book-sharing-page.component';
+import { BookSharingAdminPageComponent } from './pages/admin/book-sharing-admin-page.component';
 
 export const appRoutes: Routes = [
   { path: '', component: HomePageComponent },
@@ -42,6 +43,7 @@ export const appRoutes: Routes = [
   { path: 'forum', component: ForumPageComponent },
   { path: 'analytics', component: AnalyticsPageComponent },
   { path: 'admin', component: AdminPageComponent },
+  { path: 'admin/book-sharing', component: BookSharingAdminPageComponent },
   { path: '**', redirectTo: '' }
 ];
 

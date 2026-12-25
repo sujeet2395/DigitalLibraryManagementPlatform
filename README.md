@@ -68,14 +68,18 @@ Angular Admin UI route:
 
 ### Book Sharing pilot
 
-Set `BOOK_SHARING_MEMBER_IDS` to a comma-separated list of staff-approved account UUIDs in
-the backend environment. For Compose, supply it through the invoking shell or a local
-environment file. Administrators can find account IDs through `/api/admin/users`. An
-empty list leaves the pilot closed to members.
+On first startup, `BOOK_SHARING_MEMBER_IDS` can seed the comma-separated list of approved
+account UUIDs. For Compose, supply it through the invoking shell or a local environment
+file. After the policy has been created, administrators manage membership and matching
+thresholds from `/admin/book-sharing`. The saved policy is stored in PostgreSQL and takes
+effect immediately.
 
 Members start at `/book-sharing` to list physical copies, accept swap terms and
 coordinate a public pickup. Both members confirm receipt after the agreed time.
-Administrators review unresolved handoffs at `/book-sharing/reports`.
+Administrators review unresolved handoffs at `/book-sharing/reports`. In Book Sharing
+settings they can enable or disable the pilot, add or remove registered accounts, and
+change the value and condition warning thresholds. The matching preview uses the same
+comparison rules as exchange proposals.
 
 ### Step 5: Monitoring and Analytics
 Included:

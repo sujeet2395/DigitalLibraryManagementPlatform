@@ -7,7 +7,7 @@ import { Observable, Subscription, forkJoin, interval } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
   BookExchange, BookGrade, BookSharingApi, CopyComparison, ExchangeAction, ExchangeSummary, OfferInput,
-  Problem, SharedOffer, SharingReport, bookGrades
+  MatchingRules, Problem, SharedOffer, SharingReport, bookGrades
 } from '../../core/book-sharing-api.service';
 import { SharedBookPhotoComponent } from './shared-book-photo.component';
 
@@ -36,6 +36,7 @@ export class BookSharingPageComponent implements OnInit, OnDestroy {
   exchanges: ExchangeSummary[] = [];
   exchange?: BookExchange;
   reports: SharingReport[] = [];
+  matchingRules?: MatchingRules;
   query = '';
   filterGrade = '';
   filterArea = '';
@@ -76,6 +77,14 @@ export class BookSharingPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.page = this.route.snapshot.data['page'];
+    if (this.signedIn && this.page !== 'reports') {
+      this.subscriptions.add(this.api.matchingRules().subscribe({
+        next: rules => this.matchingRules = rules,
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 403) this.hasAccess = false;
+        }
+      }));
+    }
     this.subscriptions.add(this.route.paramMap.subscribe(params => {
       this.id = params.get('id') ?? '';
       this.copy = undefined;
@@ -139,10 +148,11 @@ export class BookSharingPageComponent implements OnInit, OnDestroy {
     const difference = Math.abs(left - right);
     return {
       difference: difference / 100,
-      valueWarning: difference * 5 > Math.max(left, right),
+      valueWarning: difference * 100 > Math.max(left, right) * (this.matchingRules?.valueWarningPercent ?? 20),
       gradeWarning: Math.abs(this.grades.findIndex(grade => grade.value === offered.grade)
-        - this.grades.findIndex(grade => grade.value === requested.grade)) > 1,
-      valueWarningPercent: 20,
+        - this.grades.findIndex(grade => grade.value === requested.grade))
+        > (this.matchingRules?.maximumGradeDistance ?? 1),
+      valueWarningPercent: this.matchingRules?.valueWarningPercent ?? 20,
       currency: 'USD'
     };
   }

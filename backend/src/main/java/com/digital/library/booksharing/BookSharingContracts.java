@@ -39,6 +39,18 @@ final class BookSharingContracts {
                      boolean hasPhoto, BookOffer.Status status) {}
     record Comparison(BigDecimal difference, boolean valueWarning, boolean gradeWarning,
                       int valueWarningPercent, String currency) {}
+    record MatchingRules(boolean enabled, int valueWarningPercent, int maximumGradeDistance) {}
+
+    static Comparison compareCopies(BigDecimal firstValue, BigDecimal secondValue,
+                                    BookOffer.Grade firstGrade, BookOffer.Grade secondGrade,
+                                    int valueWarningPercent, int maximumGradeDistance) {
+        BigDecimal difference = firstValue.subtract(secondValue).abs();
+        BigDecimal threshold = firstValue.max(secondValue)
+                .multiply(BigDecimal.valueOf(valueWarningPercent, 2));
+        return new Comparison(difference, difference.compareTo(threshold) > 0,
+                Math.abs(firstGrade.ordinal() - secondGrade.ordinal()) > maximumGradeDistance,
+                valueWarningPercent, CURRENCY);
+    }
     record PickupView(String place, Instant at, String zone, boolean proposedByMe, int version) {}
     record ExchangeSummary(UUID id, String offeredTitle, String requestedTitle, BookExchange.Status status,
                            boolean incoming, Instant updatedAt) {}

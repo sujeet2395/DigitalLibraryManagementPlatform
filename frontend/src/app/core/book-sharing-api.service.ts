@@ -86,6 +86,12 @@ export interface SharingReport {
   updatedAt: string;
 }
 
+export interface MatchingRules {
+  enabled: boolean;
+  valueWarningPercent: number;
+  maximumGradeDistance: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class BookSharingApi {
   private readonly path = '/book-sharing';
@@ -94,6 +100,10 @@ export class BookSharingApi {
 
   offers(mine = false) {
     return this.api.get<SharedOffer[]>(this.path + '/offers' + (mine ? '?mine=true' : ''));
+  }
+
+  matchingRules() {
+    return this.api.get<MatchingRules>(this.path + '/matching-rules');
   }
 
   offer(id: string) {

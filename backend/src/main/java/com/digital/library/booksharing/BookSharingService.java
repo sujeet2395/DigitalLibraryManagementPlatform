@@ -15,7 +15,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,23 +31,21 @@ class BookSharingService {
     private final OfferPhotoRepository photos;
     private final BookExchangeRepository exchanges;
     private final AppUserRepository users;
-    private final List<UUID> members;
+    private final BookSharingPolicyService policies;
 
     BookSharingService(BookOfferRepository offers, OfferPhotoRepository photos, BookExchangeRepository exchanges,
-                       AppUserRepository users,
-                       @Value("${BOOK_SHARING_MEMBER_IDS:}") String memberIds) {
+                       AppUserRepository users, BookSharingPolicyService policies) {
         this.offers = offers;
         this.photos = photos;
         this.exchanges = exchanges;
         this.users = users;
-        this.members = java.util.Arrays.stream(memberIds.split(",")).map(String::strip)
-                .filter(id -> !id.isEmpty()).map(UUID::fromString).distinct().toList();
+        this.policies = policies;
     }
 
     @Transactional(readOnly = true)
     List<OfferView> listOffers(UUID member, boolean mine) {
         List<BookOffer> result = mine ? offers.findByOwnerIdOrderByCreatedAtDesc(member)
-                : offers.findByStatusAndOwnerIdInOrderByCreatedAtDesc(BookOffer.Status.AVAILABLE, members);
+                : offers.findByStatusAndOwnerIdInOrderByCreatedAtDesc(BookOffer.Status.AVAILABLE, policies.memberIds());
         return result.stream().map(offer -> offerView(offer, member)).toList();
     }
 
@@ -76,7 +73,7 @@ class BookSharingService {
     OfferView getOffer(UUID member, UUID id) {
         BookOffer offer = findOffer(id);
         if (!offer.ownerId.equals(member)
-                && (offer.status != BookOffer.Status.AVAILABLE || !members.contains(offer.ownerId))) {
+                && (offer.status != BookOffer.Status.AVAILABLE || !policies.isMember(offer.ownerId))) {
             throw missing();
         }
         return offerView(offer, member);
@@ -126,7 +123,7 @@ class BookSharingService {
         BookOffer offered = pair.get(0);
         BookOffer requested = pair.get(1);
         if (!offered.ownerId.equals(member) || requested.ownerId.equals(member)
-                || !members.contains(requested.ownerId)) {
+                || !policies.isMember(requested.ownerId)) {
             throw missing();
         }
         pair.forEach(BookSharingService::requireAvailable);
@@ -321,17 +318,23 @@ class BookSharingService {
     }
 
     UUID member(AuthenticatedUser actor) {
-        if (!members.contains(actor.userId())) {
+        if (actor == null || !policies.isMember(actor.userId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Book Sharing is limited to the approved pilot group");
         }
         return actor.userId();
     }
 
     UUID staff(AuthenticatedUser actor) {
-        if (actor.role() != UserRole.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator access is required");
-        }
+        policies.requireAdmin(actor);
         return actor.userId();
+    }
+
+    MatchingRules matchingRules(UUID member) {
+        if (!policies.isMember(member)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Book Sharing is limited to the approved pilot group");
+        }
+        BookSharingPolicy policy = policies.current();
+        return new MatchingRules(policy.enabled, policy.valueWarningPercent, policy.maximumGradeDistance);
     }
 
     private ExchangeView updated(BookExchange swap, UUID member, Instant now) {
@@ -361,12 +364,10 @@ class BookSharingService {
                 offer.status);
     }
 
-    static Comparison compare(BookOffer first, BookOffer second) {
-        BigDecimal difference = first.declaredValue.subtract(second.declaredValue).abs();
-        BigDecimal threshold = first.declaredValue.max(second.declaredValue)
-                .multiply(BigDecimal.valueOf(VALUE_WARNING_PERCENT, 2));
-        return new Comparison(difference, difference.compareTo(threshold) > 0,
-                Math.abs(first.grade.ordinal() - second.grade.ordinal()) > 1, VALUE_WARNING_PERCENT, CURRENCY);
+    Comparison compare(BookOffer first, BookOffer second) {
+        BookSharingPolicy policy = policies.current();
+        return compareCopies(first.declaredValue, second.declaredValue, first.grade, second.grade,
+                policy.valueWarningPercent, policy.maximumGradeDistance);
     }
 
     private static List<String> actions(BookExchange swap, UUID member, Instant now) {

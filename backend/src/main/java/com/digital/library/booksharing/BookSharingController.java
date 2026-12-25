@@ -28,6 +28,11 @@ class BookSharingController {
         this.sharing = sharing;
     }
 
+    @GetMapping("/matching-rules")
+    MatchingRules matchingRules(@AuthenticationPrincipal AuthenticatedUser actor) {
+        return sharing.matchingRules(sharing.member(actor));
+    }
+
     @GetMapping("/offers")
     List<OfferView> offers(@AuthenticationPrincipal AuthenticatedUser actor,
                            @RequestParam(defaultValue = "false") boolean mine) {
